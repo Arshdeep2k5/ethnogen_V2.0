@@ -1,0 +1,509 @@
+<!-- src/ethnogen_nexus/api/static/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EthnoGen Nexus v2 — Discovery & Synergy Platform</title>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <span class="logo-icon">🧬</span>
+                <div class="logo-text">
+                    <h1>EthnoGen</h1>
+                    <span class="version-badge">Nexus v2.1</span>
+                </div>
+            </div>
+            <nav class="nav-links">
+                <button class="nav-btn active" data-tab="screening">
+                    <span class="btn-icon">🔬</span> Precursor Screen
+                </button>
+                <button class="nav-btn" data-tab="seeds" id="btn-seeds">
+                    <span class="btn-icon">🌿</span> Ayurvedic Seeds
+                </button>
+                <button class="nav-btn" data-tab="ledger" id="btn-ledger">
+                    <span class="btn-icon">📊</span> Discovery Ledger
+                </button>
+                <button class="nav-btn" data-tab="quarantine" id="btn-quarantine">
+                    <span class="btn-icon">🛡️</span> Anomaly Quarantine
+                    <span class="badge" id="quarantine-count">0</span>
+                </button>
+                <button class="nav-btn" data-tab="synergy" id="btn-synergy">
+                    <span class="btn-icon">🌿</span> Synergy Matrix
+                </button>
+            </nav>
+            <div class="profile-status">
+                <div class="status-indicator">
+                    <span class="pulse-dot green"></span>
+                    <span class="status-text">LOCAL_WIN (Active)</span>
+                </div>
+                <div class="metric-mini">
+                    <span>MX250 CUDA Active</span>
+                    <span class="vram-indicator">0.32 GB / 2.00 GB</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Content Area -->
+        <main class="content-area">
+            <header class="main-header">
+                <div class="header-left">
+                    <h2 id="tab-title">Precursor Screening</h2>
+                    <p class="subtitle" id="tab-subtitle">Initiate Stages S-1 through S-8 in a CPU-bound cascading funnel</p>
+                </div>
+                <div class="header-right">
+                    <div class="quick-stat">
+                        <span class="stat-label">Total Leads</span>
+                        <span class="stat-val" id="stat-total-leads">0</span>
+                    </div>
+                    <div class="quick-stat">
+                        <span class="stat-label">Verified</span>
+                        <span class="stat-val green-text" id="stat-verified-leads">0</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Screening Panel -->
+            <section class="tab-panel active" id="panel-screening">
+                <div class="grid-2col">
+                    <div class="card glass">
+                        <h3>🧬 Compound Screen Inputs</h3>
+                        <form id="screening-form">
+                            <div class="form-group">
+                                <label for="botanical_precursor">Botanical Precursor (Latin Genus/Species)</label>
+                                <input type="text" id="botanical_precursor" value="Curcuma longa" placeholder="e.g. Withania somnifera" required>
+                            </div>
+                            <div class="form-group-row">
+                                <div class="form-group">
+                                    <label for="seed_name">Seed Structure Name</label>
+                                    <input type="text" id="seed_name" value="Curcumin" placeholder="e.g. Withanone" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="seed_smiles">Seed SMILES</label>
+                                    <input type="text" id="seed_smiles" value="COC1=C(C=CC(=C1)/C=C/C(=O)CC(=O)/C=C/C2=CC(=C(C=C2)O)OC)O" required>
+                                </div>
+                            </div>
+                            <div class="form-group-row">
+                                <div class="form-group">
+                                    <label for="target_pdb_id">Target PDB ID</label>
+                                    <input type="text" id="target_pdb_id" value="6LU7" placeholder="e.g. 1HSG" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="target_protein_name">Target Protein Name</label>
+                                    <input type="text" id="target_protein_name" value="Main Protease (Mpro)" placeholder="e.g. HIV-1 Protease" required>
+                                </div>
+                            </div>
+                            <div class="form-group-row checkboxes">
+                                <label class="checkbox-container">
+                                    <input type="checkbox" id="metalloprotein_flag">
+                                    <span class="checkmark"></span>
+                                    Metalloprotein Target (AD4-Zn Routing)
+                                </label>
+                                <label class="checkbox-container">
+                                    <input type="checkbox" id="is_cns_target">
+                                    <span class="checkmark"></span>
+                                    CNS Target (Skip 5-HT Filter)
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label for="smiles_list">Candidate Molecules (SMILES Strings — One per line)</label>
+                                <textarea id="smiles_list" rows="5" placeholder="Enter target candidate SMILES strings to funnel..." required>COC1=CC(=CC(=C1O)OC)/C=C/C(=O)CC(=O)/C=C/C2=CC(=C(C(=C2)O)OC)OC
+COC1=C(C=CC(=C1)/C=C/C(=O)CC(=O)/C=C/C2=CC(=C(C=C2)O)OC)O
+C1CCN(C(=O)/C=C/C=C/C2=CC3=C(C=C2)OCO3)CC1</textarea>
+                            </div>
+                            <button type="submit" class="submit-btn" id="run-screen-btn">
+                                <span class="spinner" id="btn-spinner"></span>
+                                Launch Cascading Funnel (S-1 ➔ S-8)
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Funnel Stage Visualization Card -->
+                    <div class="card glass flex-column justify-center">
+                        <h3>📊 Funnel Attrition Cascade</h3>
+                        <p class="card-desc">Real-time status of candidate molecules as they undergo physical & biological vetting</p>
+                        <div class="funnel-viz">
+                            <div class="funnel-stage" style="width: 100%;">
+                                <span class="stage-num">S-1</span>
+                                <span class="stage-name">PAINS Filter</span>
+                                <span class="stage-count">100%</span>
+                            </div>
+                            <div class="funnel-stage" style="width: 90%;">
+                                <span class="stage-num">S-2</span>
+                                <span class="stage-name">1D QED Gate</span>
+                                <span class="stage-count">88%</span>
+                            </div>
+                            <div class="funnel-stage" style="width: 75%;">
+                                <span class="stage-num">S-3</span>
+                                <span class="stage-name">2D Safety Classifiers</span>
+                                <span class="stage-count">65%</span>
+                            </div>
+                            <div class="funnel-stage" style="width: 60%;">
+                                <span class="stage-num">S-4</span>
+                                <span class="stage-name">5-HT receptor cross-reactivity</span>
+                                <span class="stage-count">48%</span>
+                            </div>
+                            <div class="funnel-stage" style="width: 45%;">
+                                <span class="stage-num">S-5</span>
+                                <span class="stage-name">Pocket-shape biased 3D conformer</span>
+                                <span class="stage-count">33%</span>
+                            </div>
+                            <div class="funnel-stage" style="width: 35%;">
+                                <span class="stage-num">S-6</span>
+                                <span class="stage-name">3D EGNN Affinity</span>
+                                <span class="stage-count">24%</span>
+                            </div>
+                            <div class="funnel-stage" style="width: 25%;">
+                                <span class="stage-num">S-7</span>
+                                <span class="stage-name">Vina Docking Verification</span>
+                                <span class="stage-count">16%</span>
+                            </div>
+                            <div class="funnel-stage success-stage" style="width: 15%;">
+                                <span class="stage-num">S-8</span>
+                                <span class="stage-name">Retrosynthesis Success</span>
+                                <span class="stage-count">10%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Ayurvedic Seeds Explorer Panel -->
+            <section class="tab-panel" id="panel-seeds">
+                <div class="grid-2col">
+                    <!-- Left column: Browser & Grid -->
+                    <div class="card glass flex-column" style="max-height: 78vh; overflow: hidden; display: flex; flex-direction: column;">
+                        <div class="seeds-header" style="margin-bottom: 1.5rem;">
+                            <h3>🌿 Ayurvedic Seeds Explorer</h3>
+                            <p class="card-desc">Browse 432 canonical phytochemicals extracted from verified traditional manuscripts</p>
+                        </div>
+                        
+                        <div class="seeds-search-filter" style="margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                            <div class="search-box">
+                                <span class="search-icon">🔍</span>
+                                <input type="text" id="seeds-search-input" placeholder="Search by phytochemical name or botanical source..." style="width: 100%; padding: 0.8rem 1rem 0.8rem 2.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 10px; color: var(--text-primary); outline: none; transition: var(--transition-smooth);">
+                            </div>
+                            <div class="genus-filters" id="genus-filters-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                <span class="filter-chip active" data-genus="ALL" style="cursor: pointer; padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; border: 1px solid var(--border-glass); transition: var(--transition-smooth); background: var(--border-glass); color: var(--text-primary);">All</span>
+                                <span class="filter-chip" data-genus="Curcuma" style="cursor: pointer; padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; border: 1px solid var(--border-glass); transition: var(--transition-smooth); background: transparent; color: var(--text-secondary);">Curcuma</span>
+                                <span class="filter-chip" data-genus="Zingiber" style="cursor: pointer; padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; border: 1px solid var(--border-glass); transition: var(--transition-smooth); background: transparent; color: var(--text-secondary);">Zingiber</span>
+                                <span class="filter-chip" data-genus="Piper" style="cursor: pointer; padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; border: 1px solid var(--border-glass); transition: var(--transition-smooth); background: transparent; color: var(--text-secondary);">Piper</span>
+                                <span class="filter-chip" data-genus="Azadirachta" style="cursor: pointer; padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; border: 1px solid var(--border-glass); transition: var(--transition-smooth); background: transparent; color: var(--text-secondary);">Azadirachta</span>
+                                <span class="filter-chip" data-genus="Withania" style="cursor: pointer; padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; border: 1px solid var(--border-glass); transition: var(--transition-smooth); background: transparent; color: var(--text-secondary);">Withania</span>
+                            </div>
+                        </div>
+                        
+                        <div class="seeds-grid-container" id="seeds-grid-container" style="flex-grow: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; padding-right: 0.5rem;">
+                            <!-- Loaded dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Right column: Chemical Inspector & De Novo Generator -->
+                    <div class="card glass flex-column" id="seed-inspector-card" style="max-height: 78vh; overflow-y: auto; display: flex; flex-direction: column;">
+                        <div class="inspector-empty-state" id="inspector-empty-state" style="text-align: center; padding: 4rem 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                            <span class="empty-icon" style="font-size: 4rem; margin-bottom: 1.5rem; filter: drop-shadow(0 0 15px var(--color-primary-glow));">🔬</span>
+                            <h4 style="font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: 0.75rem;">No Precursor Selected</h4>
+                            <p style="color: var(--text-secondary); max-width: 320px; line-height: 1.5;">Select a verified phytochemical seed card from the explorer list to inspect its physical structure, compute grounded properties, and generate bioisosteric derivatives.</p>
+                        </div>
+                        
+                        <div class="inspector-content" id="inspector-content" style="display: none; flex-direction: column; gap: 1.5rem;">
+                            <div class="inspector-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
+                                <div class="inspector-title-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <h3 id="inspect-seed-name" style="font-family: var(--font-heading); font-size: 1.6rem; color: var(--text-primary);">Seed Phytochemical</h3>
+                                    <span class="genus-badge" id="inspect-seed-genus" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 12px; background: var(--color-primary-glow); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--text-primary);">GENUS</span>
+                                </div>
+                                <p class="botanical-source" id="inspect-seed-source" style="color: var(--text-secondary); font-style: italic;">Botanical Precursor</p>
+                            </div>
+                            
+                            <!-- 2D Molecular Structure Diagram -->
+                            <div class="inspector-molecule-image" id="inspect-seed-molecule-image" style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-glass); border-radius: 10px; display: flex; align-items: center; justify-content: center; min-height: 250px; padding: 0.5rem; overflow: hidden; position: relative;">
+                                <!-- Molecule SVG loaded here -->
+                            </div>
+                            
+                            <!-- Chemical formula and structure -->
+                            <div class="inspector-structure-box" style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-glass); border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                                <div class="formula-line" style="display: flex; justify-content: space-between; font-size: 0.95rem;">
+                                    <span class="lbl" style="color: var(--text-secondary);">Molecular Formula</span>
+                                    <span class="val" id="inspect-seed-formula" style="font-family: monospace; font-weight: 600; color: var(--color-primary);">-</span>
+                                </div>
+                                <div class="smiles-wrapper" style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                    <span class="lbl" style="color: var(--text-secondary); font-size: 0.85rem;">Canonical SMILES</span>
+                                    <code class="smiles-code" id="inspect-seed-smiles" style="display: block; font-family: monospace; font-size: 0.85rem; padding: 0.6rem; background: rgba(0,0,0,0.3); border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; color: var(--text-primary); border: 1px solid rgba(255,255,255,0.03);">-</code>
+                                </div>
+                            </div>
+                            
+                            <!-- RDKit Physics Grounded Descriptors -->
+                            <div>
+                                <h4 style="font-family: var(--font-heading); font-size: 1.1rem; margin-bottom: 0.75rem; color: var(--text-primary);">RDKit Computed Physical Descriptors</h4>
+                                <div class="inspector-properties-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+                                    <div class="property-tile" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column;">
+                                        <span class="p-lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">Molecular Wt.</span>
+                                        <span class="p-val" id="inspect-prop-mw" style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">-</span>
+                                        <span class="p-unit" style="font-size: 0.7rem; color: var(--text-muted);">g/mol</span>
+                                    </div>
+                                    <div class="property-tile" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column;">
+                                        <span class="p-lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">LogP (Oct/Water)</span>
+                                        <span class="p-val" id="inspect-prop-logp" style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">-</span>
+                                        <span class="p-unit" style="font-size: 0.7rem; color: var(--text-muted);">partition coeff.</span>
+                                    </div>
+                                    <div class="property-tile" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column;">
+                                        <span class="p-lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">Drug-Likeness (QED)</span>
+                                        <span class="p-val" id="inspect-prop-qed" style="font-size: 1.25rem; font-weight: 600; color: var(--color-green);">-</span>
+                                        <span class="p-unit" style="font-size: 0.7rem; color: var(--text-muted);">0.0 - 1.0</span>
+                                    </div>
+                                    <div class="property-tile" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column;">
+                                        <span class="p-lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">Fraction Sp3</span>
+                                        <span class="p-val" id="inspect-prop-fsp3" style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">-</span>
+                                        <span class="p-unit" style="font-size: 0.7rem; color: var(--text-muted);">C ratio</span>
+                                    </div>
+                                    <div class="property-tile" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column;">
+                                        <span class="p-lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">Aqueous Solubility</span>
+                                        <span class="p-val" id="inspect-prop-sol" style="font-size: 1.25rem; font-weight: 600; color: var(--color-amber);">-</span>
+                                        <span class="p-unit" style="font-size: 0.7rem; color: var(--text-muted);">logS (Delaney ESOL)</span>
+                                    </div>
+                                    <div class="property-tile" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column;">
+                                        <span class="p-lbl" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">Polar Surf. Area</span>
+                                        <span class="p-val" id="inspect-prop-tpsa" style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">-</span>
+                                        <span class="p-unit" style="font-size: 0.7rem; color: var(--text-muted);">Å² (TPSA)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- PhytoFormer De Novo Generator Controls -->
+                            <div class="inspector-action-section" style="border-top: 1px solid var(--border-glass); padding-top: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div class="action-header">
+                                    <h4 style="font-family: var(--font-heading); font-size: 1.1rem; color: var(--text-primary); margin-bottom: 0.25rem;">🧬 PhytoFormer De Novo Mutator</h4>
+                                    <p class="action-desc" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4;">Stochastically generate physically grounded bioisosteric derivatives of this seed molecule via fragment mutations.</p>
+                                </div>
+                                
+                                <div class="generator-controls-row" style="display: flex; gap: 1rem; align-items: flex-end;">
+                                    <div class="control-group" style="display: flex; flex-direction: column; gap: 0.4rem; flex-grow: 1;">
+                                        <label for="mutation-count-input" style="font-size: 0.8rem; color: var(--text-secondary);">Derivatives Count</label>
+                                        <select id="mutation-count-input" style="padding: 0.6rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 8px; color: var(--text-primary); outline: none;">
+                                            <option value="3">3 Candidates</option>
+                                            <option value="5" selected>5 Candidates</option>
+                                            <option value="8">8 Candidates</option>
+                                        </select>
+                                    </div>
+                                    <button class="submit-btn" id="generate-mutations-btn" style="flex-grow: 2; height: 38px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0; padding: 0 1rem; font-size: 0.9rem;">
+                                        <span class="spinner" id="gen-spinner" style="display: none; width: 16px; height: 16px; border-width: 2px; margin-right: 0;"></span>
+                                        Generate Derivatives
+                                    </button>
+                                </div>
+                                
+                                <!-- Generated Derivatives Container -->
+                                <div class="derivatives-output-container" id="derivatives-output-container" style="display: none; background: rgba(0,0,0,0.15); border: 1px solid var(--border-glass); border-radius: 10px; padding: 1rem; flex-direction: column; gap: 0.75rem;">
+                                    <h5 style="font-size: 0.9rem; font-weight: 600; color: var(--text-primary); border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem; margin-bottom: 0.25rem;">🌱 Generated Lead Candidates</h5>
+                                    <div class="derivatives-list" id="derivatives-list" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 250px; overflow-y: auto; padding-right: 0.25rem;">
+                                        <!-- Dynamically filled -->
+                                    </div>
+                                </div>
+                                
+                                <!-- Inject button -->
+                                <button class="submit-btn" id="inject-screen-btn" style="background: linear-gradient(135deg, var(--color-primary), var(--color-green)); border: none; margin-top: 0.5rem; font-weight: 600;">
+                                    🚀 Inject Seed & Candidates into Screen
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Discovery Ledger Panel -->
+            <section class="tab-panel" id="panel-ledger">
+                <div class="card glass">
+                    <div class="ledger-actions">
+                        <h3>📑 Central Discovery Ledger</h3>
+                        <button class="icon-btn" id="refresh-ledger-btn">🔄 Refresh Data</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="ledger-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Precursor</th>
+                                    <th>Seed Name</th>
+                                    <th>Target PDB</th>
+                                    <th>QED</th>
+                                    <th>EGNN pKd</th>
+                                    <th>Vina Score</th>
+                                    <th>Synthesis Status</th>
+                                    <th>AL Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Anomaly Quarantine Panel -->
+            <section class="tab-panel" id="panel-quarantine">
+                <div class="card glass">
+                    <h3>🛡️ Active Learning Anomaly Quarantine Gate</h3>
+                    <p class="card-desc">Entries with a delta (EGNN pKd - Vina pKd) > 2.0 units are quarantined here for manual review. Approving them releases them to the next Active Learning training pass.</p>
+                    <div class="table-container">
+                        <table class="data-table" id="quarantine-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>SMILES</th>
+                                    <th>EGNN pKd</th>
+                                    <th>Vina pKd Equivalent</th>
+                                    <th>Divergence (Δ)</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Synergy Matrix Panel -->
+            <section class="tab-panel" id="panel-synergy">
+                <div class="card glass">
+                    <h3>🌿 Synergistic Combinations & Metabolic Shield Matrix</h3>
+                    <p class="card-desc">Active target leads paired with optimized Ayurvedic entourages mapped through the Entourage Knowledge Graph.</p>
+                    <div class="table-container">
+                        <table class="data-table" id="synergy-table">
+                            <thead>
+                                <tr>
+                                    <th>Active Lead ID</th>
+                                    <th>Botanical Precursor</th>
+                                    <th>Target Protein</th>
+                                    <th>Adjuvant Name</th>
+                                    <th>Shield Probability</th>
+                                    <th>Gate Used</th>
+                                    <th>Synergy Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ── DETAILS DRAWER OVERLAY ────────────────────────────────────────────── -->
+    <div id="details-drawer" class="details-drawer">
+        <div class="drawer-header">
+            <h3 id="drawer-mol-id">EG_NEXUS_XXXXXX</h3>
+            <button id="close-drawer-btn" class="close-drawer-btn">&times;</button>
+        </div>
+        <div class="drawer-body">
+            <!-- Molecule SVG Visualizer -->
+            <div class="drawer-section text-center" style="margin-bottom: 1.5rem;">
+                <div id="drawer-molecule-image" class="drawer-molecule-image" style="background: rgba(0,0,0,0.15); border: 1px solid var(--border-glass); border-radius: 10px; display: flex; align-items: center; justify-content: center; min-height: 250px; padding: 0.5rem; overflow: hidden; position: relative;">
+                    <!-- RDKit rendering will load here -->
+                </div>
+            </div>
+            
+            <!-- General Identity -->
+            <div class="drawer-section" style="margin-bottom: 1.5rem;">
+                <h4>General Identity</h4>
+                <table class="drawer-table">
+                    <tr>
+                        <td class="lbl">Precursor Source:</td>
+                        <td id="drawer-precursor" class="val">-</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Seed Compound:</td>
+                        <td id="drawer-seed-name" class="val">-</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Target Protein:</td>
+                        <td id="drawer-target" class="val">-</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">SMILES Identifier:</td>
+                        <td class="val"><code id="drawer-smiles" style="font-family: monospace; font-size: 0.8rem; word-break: break-all; white-space: pre-wrap;">-</code></td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Physicochemical Descriptors Grid -->
+            <div class="drawer-section" style="margin-bottom: 1.5rem;">
+                <h4>Computed Physicochemical Properties</h4>
+                <div class="drawer-grid">
+                    <div class="drawer-tile">
+                        <span class="tile-lbl">Mol Wt</span>
+                        <strong id="drawer-mw" class="tile-val">-</strong>
+                        <span class="tile-unit">g/mol</span>
+                    </div>
+                    <div class="drawer-tile">
+                        <span class="tile-lbl">LogP</span>
+                        <strong id="drawer-logp" class="tile-val">-</strong>
+                        <span class="tile-unit">partition</span>
+                    </div>
+                    <div class="drawer-tile">
+                        <span class="tile-lbl">QED</span>
+                        <strong id="drawer-qed" class="tile-val">-</strong>
+                        <span class="tile-unit">drug-likeness</span>
+                    </div>
+                    <div class="drawer-tile">
+                        <span class="tile-lbl">Fsp3</span>
+                        <strong id="drawer-fsp3" class="tile-val">-</strong>
+                        <span class="tile-unit">hybridization</span>
+                    </div>
+                    <div class="drawer-tile" style="grid-column: span 2;">
+                        <span class="tile-lbl">Solubility (ESOL)</span>
+                        <strong id="drawer-solubility" class="tile-val">-</strong>
+                        <span class="tile-unit">logS (aqueous)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Docking & Verification Metrics -->
+            <div class="drawer-section" style="margin-bottom: 1.5rem;">
+                <h4>Simulation & Safety Metrics</h4>
+                <table class="drawer-table">
+                    <tr>
+                        <td class="lbl">EGNN predicted pKd:</td>
+                        <td id="drawer-pkd" class="val">-</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Vina Docking Score:</td>
+                        <td id="drawer-vina-score" class="val" style="font-weight: 600;">-</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Metalloprotein Target:</td>
+                        <td id="drawer-metal-flag" class="val">-</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Prediction Divergence (Δ):</td>
+                        <td id="drawer-divergence" class="val">-</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Active Learning Status:</td>
+                        <td id="drawer-status" class="val">-</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Synthesis Pathway -->
+            <div class="drawer-section" style="margin-bottom: 1.5rem;">
+                <h4>FVS Retrosynthesis Pathway</h4>
+                <div id="drawer-synthesis-timeline" class="synthesis-timeline">
+                    <!-- Steps will load dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

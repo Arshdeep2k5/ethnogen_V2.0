@@ -1,0 +1,66 @@
+# ==============================================================================
+# EthnoGen Nexus v2.1 — Git Ignore Configuration
+# ==============================================================================
+
+# Python Runtime Caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.poetry/
+.venv/
+venv/
+ENV/
+
+# Local CLI & IDE Configurations
+.antigravitycli/
+.vscode/
+.idea/
+
+# Local Databases (WAL & Journal states)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+pubchem_cache.json
+error_log.jsonl
+
+# Native Executables (C++ Binaries must not be version controlled)
+bin/
+*.exe
+
+# Logs & Diagnostics
+logs/
+*.log
+
+# Screening Checkpoints
+checkpoints/
+
+# Massive Biophysical Reference Files (Downloadable on demand)
+*.pdb
+*.pdbqt
+cleaned_targets/
+
+# Deep Learning Weights & Cached Tensors
+*.pt
+*.joblib
+embeddings_cache/
+protein_embedding_cache/
+models_cache/
+data/egnn_dataset/
+
+# ==============================================================================
+# Keep these core structural files (Ensures the repository is functional)
+# ==============================================================================
+!src/ethnogen_nexus/data/coconut_phytochemical_inventory.json
+!ayur_phytochemical_inventory.json
+!pyproject.toml
+
+# Hide local agent diaries, ledgers, and dev scratchpads
+AGENTS.md
+.docs/
+scratch/
+.antigravitycli/
+.env
+

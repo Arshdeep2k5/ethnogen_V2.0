@@ -1,0 +1,1 @@
+# EthnoGen Nexus synergy module
