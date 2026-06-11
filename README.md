@@ -13,6 +13,34 @@ EthnoGen Nexus is an on-device, multi-target virtual screening platform designed
 
 The platform is designed to operate seamlessly under strict hardware constraints (e.g., local 2GB VRAM GPUs) using a closed-loop active learning mechanism that automatically quarantines and trains on its own biophysical prediction errors on-device.
 
+## 📡 Live System Telemetry
+<!-- ETHNOGEN_TELEMETRY_START -->
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│  ETHNOGEN NEXUS v2.1 // REAL-TIME SCREENING TELEMETRY CONSOLE              │
+├────────────────────────────────────────────────────────────────────────────┤
+│  STATUS: ACTIVE SCREENING                                                  │
+│  COMPUTE PROFILE: LOCAL_WIN                                                │
+│  LAST TELEMETRY REFRESH: 2026-06-11 17:40:28                               │
+├────────────────────────────────────────────────────────────────────────────┤
+│  METRICS:                                                                  │
+│    • Seed Library Ingestion: 839 /1500 [████████████████░░░░░░░░░░░░░░] 55.9%   │
+│    • Total Generated Candidates: 1362                                          │
+│    • Active Anomalies in Quarantine: 924                                       │
+│    • Computed Botanical Synergy Pairs: 28                                      │
+├────────────────────────────────────────────────────────────────────────────┤
+│  TOP DISCOVERED LEAD CANDIDATES (BY VINA DOCKING AFFINITY):                │
+│                                                                            │
+    Rank  Molecule ID           Target   Precursor Source       Vina Score   pKd (Pred)
+    ----  -----------           ------   ----------------       ----------   ----------
+    1     EG_NEXUS_751947_006   6LU7     Parthenolide           -8.50 kcal/mol 7.85      
+    2     EG_NEXUS_779102_009   6LU7     Parthenolide           -8.50 kcal/mol 7.85      
+    3     EG_NEXUS_767837_081   6LU7     Parthenolide           -8.40 kcal/mol 7.85      
+    4     EG_NEXUS_542916_034   6LU7     Parthenolide           -8.32 kcal/mol 7.85      
+└────────────────────────────────────────────────────────────────────────────┘
+```
+<!-- ETHNOGEN_TELEMETRY_END -->
+
 ---
 
 ## 🏛️ The Cascading Funnel Architecture
