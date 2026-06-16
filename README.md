@@ -21,9 +21,10 @@ The platform is designed to operate seamlessly under strict hardware constraints
 ├──────────────────────────────────────────────────────────────────────────┤
 │ ACTIVE SEED BANK  : [███████████░░░░░░░░░░] 839 / 1,500 Traditional Seeds │
 │ SCREENING CONTEXT : 1,362 Generated De Novo Candidates Evaluated         │
-│ EGNN BRAIN STATUS : 0.42 MSE Loss [● Highly Calibrated / Converged]      │
+│ EGNN BRAIN STATUS : 0.42 MSE Loss [● Pearson r = 0.6200 / Converged]     │
 │ ACTIVE LEARNING   : 924 Anomalies Quarantined in Active Feedback Loop    │
 │ MOLECULAR SHIELDS : 28 Pharmacokinetic Synergy Pairs Mapped              │
+│ TARGET PORTFOLIO  : 6LU7, 5KIR, 1HSG, 4EY7, 5I6X, 5IRZ, 6E3Y, 6X3S       │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ 🏆 CONFIRMED HIGH-AFFINITY THERAPEUTIC LEADS                             │
 ├──────────────────────────────────────────────────────────────────────────┤
@@ -58,17 +59,20 @@ Compute is treated as the scarcest resource. No molecule consumes GPU cycles unl
 [S-5: Conformation (Pocket-Constrained 3D Origami)]
                        │
                        ▼
-[S-6: AI Judge (3D EGNN Affinity Predictor)]
+[S-6: AI Judge (3D EGNN pKd Predictor)]
                        │ (Culls weak binders on GPU)
                        ▼
-[S-7: Physics Lab (AutoDock Vina & AD4-Zn)]
-                       │ (Verifies physical binding energy)
+[S-7: Physics Lab (AutoDock Vina & autodock4_zn)]
+                       │ (Native routing for metalloproteins)
                        ▼
-[S-8: Master Chef (Forward Virtual Synthesis)]
-                       │ (Enforces <= 3-step chemical recipe)
+[S-8: Master Chef (Hybrid Retrosynthesis Gate)]
+                       │ (SUCCESS_FVS <= 3-step or SAscore <= 4.0)
                        ▼
           [COMMITTED TO LEDGER]
 ```
+
+*   **Stage S-7 (Metalloprotein Routing)**: Integrates native routing to the specialized local `autodock4_zn` compiler for zinc-coordinating targets, preventing simulation failure.
+*   **Stage S-8 (Hybrid Retrosynthesis)**: Enforces a hybrid synthesizability gate. If a 3-step template forward virtual synthesis route cannot be resolved (`SUCCESS_FVS`), the system calculates the RDKit `SAscore`. Molecules with an `SAscore` $\le$ 4.0 are allowed to pass under `SUCCESS_HEURISTIC` (heuristically accessible), preventing rigid template bottlenecks.
 
 ---
 
@@ -101,6 +105,7 @@ To bypass the "cold-start" trap of applying machine learning to novel protein po
 ### 📈 Verified Empirical Convergence
 After executing a multi-target active learning sweep across 8 diverse pockets, the EGNN successfully aligned its weights with the physical laws of thermodynamics:
 *   **Training Loss:** Mean Squared Error (MSE) fell from **`17.42`** (Epoch 1) to **`0.42`** (Epoch 30)—a **97.5% reduction in prediction error**.
+*   **Pearson Correlation:** Attained a real-world Pearson correlation coefficient of **`r = 0.6200`** during active alignment tests.
 *   **Curcumin Validation:** Shifted from an untrained prediction of `~0.0` to a highly realistic predicted $pK_d$ of **`4.09`** ($\sim 80\ \mu M$ affinity) against `6LU7` (SARS-CoV-2 Protease).
 *   **Glabridin Validation:** Shifted to a predicted $pK_d$ of **`6.28`** (compared to its physical Vina score of `5.56`) against `4EY7` (Acetylcholinesterase).
 
@@ -159,13 +164,23 @@ python api_unified.py
 ```
 *Features interactive 3D WebGL protein-ligand rendering (`3Dmol.js`), 2D RDKit SVG drawings, active learning quarantine managers, and retrosynthesis recipe timelines.*
 
-### 2. Run an AI-Driven De Novo Campaign (Mode: DeNovo)
+### 2. Switch Databases (--library)
+Specify `--library ayur` to load Ayurvedic seeds or `--library coconut` to load the bulk COCONUT database:
+```bash
+# Target 6LU7 using Ayurvedic seeds
+python run_production_screen.py --library ayur --target 6LU7.pdb --n-seeds 100 --n-per-seed 15
+
+# Target 6LU7 using COCONUT seeds
+python run_production_screen.py --library coconut --target 6LU7.pdb --n-seeds 100 --n-per-seed 15
+```
+
+### 3. Run an AI-Driven De Novo Campaign (Mode: DeNovo)
 Mutate Ayurvedic or COCONUT seeds into completely novel, synthesizable, and safe drug derivatives:
 ```bash
 python run_production_screen.py --library ayur --mode denovo
 ```
 
-### 3. Run a Direct Natural Product Screen (Mode: Natural)
+### 4. Run a Direct Natural Product Screen (Mode: Natural)
 Directly dock and evaluate unmutated plant seeds (zero synthetic steps) against your targets:
 ```bash
 python run_production_screen.py --library ayur --mode natural
