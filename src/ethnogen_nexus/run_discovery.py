@@ -387,8 +387,8 @@ def run_pipeline(
                 target_pdb_id, target_protein_name, predicted_pkd, predicted_vina_equiv, qed_score,
                 fraction_sp3, logs_solubility, herg_flag, cyp3a4_flag, cyp2d6_flag, serotonin_flag,
                 vina_docking_score, metalloprotein_target, vina_binary_used, al_status, prediction_divergence,
-                synthesis_path_status, synthesis_steps, synthesis_recipe_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                synthesis_path_status, synthesis_steps, synthesis_recipe_json, sa_score
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """
             
             mol = Chem.MolFromSmiles(mol_obj.smiles)
@@ -426,7 +426,8 @@ def run_pipeline(
                 prediction_divergence,
                 mol_obj.admet_safety_profiles.get("synthesis_path_status"),
                 mol_obj.admet_safety_profiles.get("synthesis_steps"),
-                mol_obj.admet_safety_profiles.get("synthesis_recipe_json")
+                mol_obj.admet_safety_profiles.get("synthesis_recipe_json"),
+                mol_obj.admet_safety_profiles.get("sa_score")
             )
             
             event = execute_write(sql, params)

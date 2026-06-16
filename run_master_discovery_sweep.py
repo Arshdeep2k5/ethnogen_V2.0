@@ -640,8 +640,8 @@ def persist_leads(survivors: List[Dict], components: Dict) -> None:
             fraction_sp3, logs_solubility, herg_flag, cyp3a4_flag, cyp2d6_flag, serotonin_flag,
             vina_docking_score, metalloprotein_target, vina_binary_used, al_status,
             prediction_divergence, synthesis_path_status, synthesis_steps, synthesis_recipe_json,
-            generation_batch_id, worker_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            generation_batch_id, worker_id, sa_score
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
         params = (
             mol_id,
@@ -671,6 +671,7 @@ def persist_leads(survivors: List[Dict], components: Dict) -> None:
             mol_obj.admet_safety_profiles.get("synthesis_recipe_json"),
             f"PROD_{datetime.datetime.utcnow().strftime('%Y%m%d_%H%M')}",
             "run_production_screen",
+            mol_obj.admet_safety_profiles.get("sa_score"),
         )
 
         ev = execute_write(sql, params)

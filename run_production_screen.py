@@ -648,8 +648,8 @@ def persist_leads(survivors: List[Dict], components: Dict) -> None:
             fraction_sp3, logs_solubility, herg_flag, cyp3a4_flag, cyp2d6_flag, serotonin_flag,
             vina_docking_score, metalloprotein_target, vina_binary_used, al_status,
             prediction_divergence, synthesis_path_status, synthesis_steps, synthesis_recipe_json,
-            generation_batch_id, worker_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            generation_batch_id, worker_id, sa_score
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
         params = (
             mol_id,
@@ -679,6 +679,7 @@ def persist_leads(survivors: List[Dict], components: Dict) -> None:
             mol_obj.admet_safety_profiles.get("synthesis_recipe_json"),
             f"PROD_{datetime.datetime.utcnow().strftime('%Y%m%d_%H%M')}",
             "run_production_screen",
+            mol_obj.admet_safety_profiles.get("sa_score"),
         )
 
         ev = execute_write(sql, params)
@@ -775,8 +776,8 @@ def print_telemetry(
         ("  S-4  Serotonin Flag",          cnt["s4_serotonin"],      gen),
         ("  S-4.5 ESOL logS < -5.0",       cnt["s45_esol"],          gen),
         ("  S-5  Conformer Fail",          cnt["s5_conformer"],      gen),
-        ("  S-6  EGNN pKd < 7.0",          cnt["s6_egnn"],           gen),
-        ("  S-7  Vina ΔG > -8.0 kcal/mol", cnt["s7_vina"],          gen),
+        (f"  S-6  EGNN pKd < {PKD_THRESHOLD:.1f}",          cnt["s6_egnn"],           gen),
+        (f"  S-7  Vina ΔG > {VINA_THRESHOLD:.1f} kcal/mol", cnt["s7_vina"],          gen),
         ("  S-8  Synthesis > 3 steps",     cnt["s8_synthesis"],      gen),
     ]
     print(f"  {'Stage':<38s}  {'Count':>6s}  {'Attrition':>10s}")
@@ -828,6 +829,7 @@ def main() -> int:
     parser.add_argument("--n-per-seed", type=int, default=20, help="Number of derivatives per seed")
     parser.add_argument("--pkd-threshold", type=float, default=6.0, help="pKd threshold for EGNN")
     parser.add_argument("--vina-threshold", type=float, default=-7.5, help="Delta G threshold for Vina")
+    parser.add_argument("--filter-genus", nargs="+", default=None, help="Filter seeds by botanical precursor genus names")
     args = parser.parse_args()
 
     t_start = time.time()
@@ -870,6 +872,12 @@ def main() -> int:
     # Step 1 — Load seeds
     _section("Step 1  —  Load & Sample Ayurvedic Seeds")
     all_seeds    = load_seeds(SEED_INVENTORY)
+    if args.filter_genus:
+        all_seeds = [
+            s for s in all_seeds
+            if any(g.lower() in s.get("botanical_precursor", "").lower() for g in args.filter_genus)
+        ]
+        print(f"  Filtered to {len(all_seeds)} seeds matching genus/genera: {args.filter_genus}")
     sampled_seeds = sample_diverse_seeds(all_seeds, n=N_SEEDS)
     print(f"\n  Selected {len(sampled_seeds)} diverse seeds:")
     for i, s in enumerate(sampled_seeds, 1):

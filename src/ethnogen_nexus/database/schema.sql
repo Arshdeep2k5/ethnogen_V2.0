@@ -45,9 +45,10 @@ CREATE TABLE IF NOT EXISTS discovery_ledger (
 
     -- Synthesis
     synthesis_path_status   TEXT DEFAULT 'UNROUTED',
-                            -- UNROUTED | SUCCESS_FVS | SUCCESS_MCTS | NOT_FOUND
+                            -- UNROUTED | SUCCESS_FVS | SUCCESS_MCTS | SUCCESS_HEURISTIC | NOT_FOUND
     synthesis_steps         INTEGER,
     synthesis_recipe_json   TEXT,                         -- JSON-encoded step list
+    sa_score                REAL,
 
     -- Provenance
     generation_batch_id     TEXT,

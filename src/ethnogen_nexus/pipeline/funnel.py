@@ -121,7 +121,8 @@ class CascadingFunnel:
             "vina_binary_used": None,
             "synthesis_path_status": "UNROUTED",
             "synthesis_steps": None,
-            "synthesis_recipe_json": None
+            "synthesis_recipe_json": None,
+            "sa_score": None
         }
 
         # Canonicalize SMILES using RDKit
@@ -253,12 +254,14 @@ class CascadingFunnel:
         # ──────────────────────────────────────────────────────────────────────
         try:
             res = check_synthesis_route(mol_obj, seed_smiles)
-            record["synthesis_path_status"] = "SUCCESS_FVS"
+            record["synthesis_path_status"] = res.get("status", "SUCCESS_FVS")
             record["synthesis_steps"] = res.get("steps", 0)
             record["synthesis_recipe_json"] = mol_obj.admet_safety_profiles.get("synthesis_recipe_json")
+            record["sa_score"] = res.get("sa_score")
             record["status"] = "VERIFIED"
         except Exception as e:
             record["synthesis_path_status"] = "NOT_FOUND"
+            record["sa_score"] = mol_obj.admet_safety_profiles.get("sa_score")
             record["rejection_stage"] = "S-8: Retrosynthesis Routing"
             return record
             

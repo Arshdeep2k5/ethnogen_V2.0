@@ -17,7 +17,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"[ACTIVE LEARNING] Device: {device}")
     
-    # 1. Fetch VERIFIED_NATURAL from discovery_ledger
+    # 1. Fetch VERIFIED_NATURAL, VERIFIED, and RELEASED from discovery_ledger
     from ethnogen_nexus.core.config import DB_PATH, MODELS_CACHE_DIR
     db_path = str(DB_PATH)
     conn = sqlite3.connect(db_path)
@@ -25,45 +25,46 @@ def main():
     cursor.execute("""
         SELECT molecule_id, target_pdb_id, canonical_smiles, vina_docking_score 
         FROM discovery_ledger 
-        WHERE al_status = 'VERIFIED_NATURAL'
+        WHERE al_status IN ('VERIFIED_NATURAL', 'VERIFIED', 'RELEASED')
     """)
     rows = cursor.fetchall()
     conn.close()
     
     if not rows:
-        print("No SUCCESS_NATURAL hits found in discovery_ledger.")
+        print("No verified or released active learning hits found in discovery_ledger.")
         return
         
-    print(f"Found {len(rows)} verified natural hits for AL fine-tuning.")
+    print(f"Found {len(rows)} verified/released hits for AL fine-tuning.")
     
-    # Target 4EY7 pocket anchor for AChE
     from ethnogen_nexus.core.target_ingestor import TargetIngestor
     ingestor = TargetIngestor(db_path=db_path)
-    target_info = ingestor.ingest_target(pdb_id="4EY7", pdb_path="4EY7.pdb")
-    pocket_anchor = target_info['pocket_anchor']
     
-    # Load embedding from cache
-    conn2 = sqlite3.connect(db_path)
-    cursor2 = conn2.cursor()
-    cursor2.execute("SELECT cache_file_path FROM protein_embedding_cache WHERE pdb_id = '4EY7'")
-    target_row = cursor2.fetchone()
-    conn2.close()
-    
-    if not target_row:
-        print("4EY7 embedding not found in cache. Did ingestor fail?")
-        return
-        
-    esm2_path = target_row[0]
-    
-    # Load embedding
-    if not os.path.exists(esm2_path):
-        print(f"Embedding not found at {esm2_path}")
-        return
-    
-    # Handle possible legacy tensor sizes vs what the model expects
-    target_emb = torch.load(esm2_path, map_location=device)
-    if target_emb.dim() > 1:
-        target_emb = target_emb.mean(dim=0)
+    # Dynamic target information mapping (caching to avoid duplicate DB/file operations)
+    target_cache = {}
+    def get_target_info(pdb_id: str):
+        pdb_id = pdb_id.strip().upper()
+        if pdb_id not in target_cache:
+            pdb_path = f"{pdb_id}.pdb"
+            if not os.path.exists(pdb_path):
+                pdb_path = f"{pdb_id.lower()}.pdb"
+            
+            # Ingest to ensure chain isolation and cache database record creation
+            t_info = ingestor.ingest_target(pdb_id=pdb_id, pdb_path=pdb_path)
+            
+            # Load embedding
+            esm2_path = t_info["embedding_path"]
+            if not os.path.exists(esm2_path):
+                raise FileNotFoundError(f"ESM-2 embedding file not found at: {esm2_path}")
+            
+            emb = torch.load(esm2_path, map_location=device)
+            if emb.dim() > 1:
+                emb = emb.mean(dim=0)
+                
+            target_cache[pdb_id] = {
+                "pocket_anchor": t_info["pocket_anchor"],
+                "embedding": emb
+            }
+        return target_cache[pdb_id]
     
     # Prepare batch data
     batch_data = []
@@ -75,6 +76,14 @@ def main():
         if "Glabridin" in mol_id or "glabridin" in mol_id.lower():
             glabridin_smi = smiles
             
+        try:
+            t_info = get_target_info(target_id)
+            pocket_anchor = t_info["pocket_anchor"]
+            target_emb = t_info["embedding"]
+        except Exception as e:
+            print(f"      [WARN] Skipping hit {mol_id} due to target fetch error: {e}")
+            continue
+            
         mol_obj = MoleculeObject(smiles=smiles, molecule_id=mol_id)
         generate_pocket_conformation(mol_obj, pocket_anchor)
         
@@ -82,11 +91,9 @@ def main():
         pyg_data = molecule_to_pyg_graph(mol_obj)
         
         # Convert Vina (kcal/mol) to pKd
-        # Delta G = -RT ln Kd -> pKd = -log10(Kd) = -Delta G / (2.303 * RT)
-        # roughly: pKd = -Vina / 1.36
         real_pkd = -vina_score / 1.36
         
-        batch_data.append((pyg_data, real_pkd))
+        batch_data.append((pyg_data, target_emb, real_pkd))
         
     # Load Model
     model = EGNN(node_dim=9, hidden_dim=64, protein_dim=320)
@@ -96,19 +103,19 @@ def main():
     model.to(device)
     model.train()
     
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-5)
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
     criterion = torch.nn.MSELoss()
     
-    epochs = 15
+    epochs = 40
     for ep in range(epochs):
         total_loss = 0
-        for pyg_data, real_pkd in batch_data:
+        for pyg_data, target_emb, real_pkd in batch_data:
             pyg_data = pyg_data.to(device)
             target_t = target_emb.to(device)
             
             optimizer.zero_grad()
             
-            # Forward
+            # Forward (using dynamic target embedding)
             pred_pkd = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, target_t)
             
             # Loss
@@ -130,17 +137,24 @@ def main():
     model.eval()
     if glabridin_smi:
         print(f"\nVerifying AI's Brain on Glabridin...")
-        mol_obj = MoleculeObject(smiles=glabridin_smi)
-        generate_pocket_conformation(mol_obj, pocket_anchor)
-        pyg_data = molecule_to_pyg_graph(mol_obj).to(device)
-        
-        with torch.no_grad():
-            pred_pkd = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, target_emb.to(device))
+        try:
+            t_info = get_target_info("4EY7")
+            pocket_anchor = t_info["pocket_anchor"]
+            target_emb = t_info["embedding"]
             
-        print(f"===========================================================")
-        print(f"Glabridin AL Predicted pKd: {pred_pkd.item():.4f}")
-        print(f"Target Equivalent Real pKd: {- (-7.56) / 1.36 :.4f} (from -7.56 kcal/mol)")
-        print(f"===========================================================")
+            mol_obj = MoleculeObject(smiles=glabridin_smi)
+            generate_pocket_conformation(mol_obj, pocket_anchor)
+            pyg_data = molecule_to_pyg_graph(mol_obj).to(device)
+            
+            with torch.no_grad():
+                pred_pkd = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, target_emb.to(device))
+                
+            print(f"===========================================================")
+            print(f"Glabridin AL Predicted pKd: {pred_pkd.item():.4f}")
+            print(f"Target Equivalent Real pKd: {- (-7.56) / 1.36 :.4f} (from -7.56 kcal/mol)")
+            print(f"===========================================================")
+        except Exception as e:
+            print(f"Failed to verify Glabridin: {e}")
         
 if __name__ == "__main__":
     main()

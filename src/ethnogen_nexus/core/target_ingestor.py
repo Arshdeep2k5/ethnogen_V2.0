@@ -309,11 +309,36 @@ class TargetIngestor:
                 emb_tensor = torch.tensor(hidden_states, dtype=torch.float32)
                 print(f"[TARGET INGESTOR] Computed embedding tensor via ONNX shape: {emb_tensor.shape}")
             except Exception as e:
-                print(f"[TARGET INGESTOR] ONNX execution failed: {e}. Falling back to deterministic embedding.")
-                emb_tensor = self._generate_deterministic_fallback(fasta_sequence, embedding_dim)
+                print(f"[TARGET INGESTOR ERROR] ONNX execution failed: {e}.")
+                msg = (
+                    f"[TARGET INGESTOR ERROR] ONNX execution failed: {e}.\n"
+                    "If the model weights are corrupt, please re-run 'python download_esm2.py' to download them."
+                )
+                print("=" * 80)
+                print(msg)
+                print("=" * 80)
+                raise handle_error(
+                    "ERR-EMB-001",
+                    "target_ingestor",
+                    f"ONNX execution failed: {e}. Please re-run 'python download_esm2.py' to download weights.",
+                    hard_stop=True
+                )
         else:
-            print("[TARGET INGESTOR] Quantized ONNX weights not found. Running deterministic fallback.")
-            emb_tensor = self._generate_deterministic_fallback(fasta_sequence, embedding_dim)
+            msg = (
+                "[TARGET INGESTOR WARNING] Quantized ONNX weights for ESM-2 were not found!\n"
+                "To resolve target insensitivity and model correlation issues, you MUST download the weights.\n"
+                "Please execute the following command from the workspace root:\n"
+                "    python download_esm2.py"
+            )
+            print("=" * 80)
+            print(msg)
+            print("=" * 80)
+            raise handle_error(
+                "ERR-EMB-001",
+                "target_ingestor",
+                "Missing quantized ONNX weights for ESM-2. Run 'python download_esm2.py' to download them.",
+                hard_stop=True
+            )
 
         # Save to disk
         try:
