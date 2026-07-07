@@ -1,0 +1,13 @@
+{
+  "n_seeds_funnel": 30,
+  "target_pdb_id": "6LU7",
+  "target_protein_name": "SARS-CoV-2 Main Protease",
+  "external_benchmark_file": "validation/datasets/biological_benchmark.json",
+  "time_constants": {
+    "T_CPU_SAFETY": 0.015,
+    "T_CONFORMER": 2.0,
+    "T_EGNN": 0.08,
+    "T_DOCKING": 45.0,
+    "T_SYNTHESIS": 0.5
+  }
+}

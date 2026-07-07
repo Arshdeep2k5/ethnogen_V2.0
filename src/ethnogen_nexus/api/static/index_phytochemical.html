@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phytochemical Inventory | EthnoGen Nexus</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles_phytochemical.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="glass-header">
+            <div class="logo">
+                <h1>🌿 EthnoGen Nexus <span class="subtitle">Phytochemical Inventory</span></h1>
+            </div>
+            <div class="stats" id="db-stats">
+                <span class="stat-badge">Loading...</span>
+            </div>
+        </header>
+
+        <main class="content-grid">
+            <aside class="sidebar glass-panel">
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="Search by Seed Name or Precursor..." autocomplete="off">
+                </div>
+                <div class="filter-group">
+                    <h3>Filter by Precursor</h3>
+                    <select id="precursor-filter">
+                        <option value="all">All Precursors</option>
+                    </select>
+                </div>
+                <div id="seed-list" class="seed-list">
+                    <!-- Seed items will be populated here -->
+                    <div class="loading-spinner"></div>
+                </div>
+            </aside>
+
+            <section class="main-panel glass-panel" id="detail-panel">
+                <div class="placeholder-msg">
+                    <p>Select a phytochemical seed from the list to view its details and molecular structure.</p>
+                </div>
+                
+                <div class="details-content hidden" id="seed-details">
+                    <div class="detail-header">
+                        <h2 id="detail-name">Seed Name</h2>
+                        <span class="badge" id="detail-precursor">Botanical Precursor</span>
+                    </div>
+                    
+                    <div class="structure-card">
+                        <div class="structure-viewer" id="structure-svg">
+                            <!-- SVG will be injected here -->
+                        </div>
+                    </div>
+                    
+                    <div class="properties-card">
+                        <h3>SMILES Representation</h3>
+                        <div class="smiles-box" id="detail-smiles"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Dependencies -->
+    <script src="https://unpkg.com/@rdkit/rdkit/dist/RDKit_minimal.js"></script>
+    <script src="/static/app_phytochemical.js"></script>
+</body>
+</html>

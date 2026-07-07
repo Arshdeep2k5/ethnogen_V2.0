@@ -1,0 +1,11 @@
+{
+    "description": "Experiment 05 - Additive vs Local Cross-Attention Fusion (3 Seeds)",
+    "train_size": 1204,
+    "val_size": 141,
+    "test_size": 155,
+    "seeds": [
+        42,
+        43,
+        44
+    ]
+}

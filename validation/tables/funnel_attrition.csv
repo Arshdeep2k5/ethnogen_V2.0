@@ -1,0 +1,12 @@
+Stage,Survived_Default,SurvivalRatePct_Default,Dropped_Default,Survived_Calibrated,SurvivalRatePct_Calibrated,Dropped_Calibrated
+S-0: Generation,1000,100.0,0,1000,100.0,0
+S-1: PAINS,1000,100.0,0,1000,100.0,0
+S-2: QED,966,96.6,34,966,96.6,34
+S-3: GAT CYP Safety,677,67.7,289,677,67.7,289
+S-4: GAT EthnoGen,677,67.7,0,677,67.7,0
+S-4.5: Solubility Gate,677,67.7,0,677,67.7,0
+S-5: 3D Conformation,655,65.5,22,655,65.5,22
+S-6: 3D EGNN Affinity,653,65.3,2,653,65.3,2
+S-7: AutoDock Vina,0,0.0,653,653,65.3,0
+S-8: Retrosynthesis Routing,0,0.0,0,0,0.0,653
+VERIFIED,0,0.0,0,0,0.0,0

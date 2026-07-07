@@ -82,6 +82,47 @@ def read_minimal():
         return FileResponse(static_minimal)
     raise HTTPException(status_code=404, detail="Minimalist dashboard index_minimal.html not found.")
 
+@app.get("/CGPT")
+@app.get("/cgpt")
+def read_cgpt():
+    """Serves the CGPT Dashboard."""
+    static_cgpt = os.path.abspath(os.path.join(os.path.dirname(__file__), "static", "index_CGPT.html"))
+    if os.path.exists(static_cgpt):
+        return FileResponse(static_cgpt)
+    raise HTTPException(status_code=404, detail="CGPT dashboard index_CGPT.html not found.")
+
+@app.get("/Claude")
+@app.get("/claude")
+def read_claude():
+    """Serves the Claude Dashboard."""
+    static_claude = os.path.abspath(os.path.join(os.path.dirname(__file__), "static", "index_Claude.html"))
+    if os.path.exists(static_claude):
+        return FileResponse(static_claude)
+    raise HTTPException(status_code=404, detail="Claude dashboard index_Claude.html not found.")
+
+@app.get("/dev")
+def read_dev():
+    """Serves the Development Dashboard."""
+    static_dev = os.path.abspath(os.path.join(os.path.dirname(__file__), "static", "index_dev.html"))
+    if os.path.exists(static_dev):
+        return FileResponse(static_dev)
+    raise HTTPException(status_code=404, detail="Development dashboard index_dev.html not found.")
+
+@app.get("/phytochemical")
+def read_phytochemical():
+    """Serves the Phytochemical Database Visualizer."""
+    static_phyto = os.path.abspath(os.path.join(os.path.dirname(__file__), "static", "index_phytochemical.html"))
+    if os.path.exists(static_phyto):
+        return FileResponse(static_phyto)
+    raise HTTPException(status_code=404, detail="Phytochemical dashboard index_phytochemical.html not found.")
+
+@app.get("/api/phytochemicals")
+def get_phytochemicals():
+    """Returns the full phytochemical inventory."""
+    json_path = os.path.abspath(os.path.join(os.getcwd(), "ayur_phytochemical_inventory.json"))
+    if os.path.exists(json_path):
+        return FileResponse(json_path)
+    raise HTTPException(status_code=404, detail="ayur_phytochemical_inventory.json not found.")
 
 @app.post("/api/run-funnel")
 def trigger_funnel_run(req: FunnelRunRequest, background_tasks: BackgroundTasks):

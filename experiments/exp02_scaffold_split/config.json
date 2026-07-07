@@ -1,0 +1,6 @@
+{
+    "description": "Experiment 02 - Bemis-Murcko Scaffold Split",
+    "train_size": 163,
+    "val_size": 20,
+    "test_size": 21
+}

@@ -1,0 +1,9 @@
+{
+    "linear_mw_r2": 0.6404361814340289,
+    "rf_mw_r2": 0.7159602919949981,
+    "linear_ring_r2": 0.8531039953231812,
+    "rf_ring_r2": 0.8701631730216517,
+    "isotropy_top_singular_val_ratio": 0.7955125949551114,
+    "nn_consistency_correlation": 0.1035963284079395,
+    "cka_morgan_similarity": 0.1283858422443361
+}

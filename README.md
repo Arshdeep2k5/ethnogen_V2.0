@@ -111,9 +111,18 @@ After executing a multi-target active learning sweep across 8 diverse pockets, t
 
 ---
 
+## 🆕 What's New
+
+*   **Multi-Agent Dashboards**: Integrated four new customized frontend UIs (CGPT, Claude, Dev, Phytochemical) into the `api_unified.py` server to facilitate AI-assisted and specialized interactive data exploration.
+*   **Comprehensive Documentation**: Delivered extensive audits, bug reports, and project dossiers (`MASTER_PROJECT_DOSSIER.md`, `final_report.md`, `executive_report.md`, etc.).
+*   **EGNN Architectural Upgrades**: Enhanced `stable_egnn.py` with Local Atom-Residue Cross-Attention and an Auxiliary Head predicting MW, LogP, TPSA, RotBonds, and Rings.
+*   **Enhanced Data Pipelines**: Introduced `dataset_expansion.py` and various utility scripts (`extract_data.py`, `reproduce.py`, etc.) for seamless dataset auditing and augmentation.
+
+---
+
 ## 📂 Codebase Inventory
 
-```
+```text
 D:\Ethnogen_V2
 ├── drugbank.db                          # 1.08 GB core SQLite database in WAL mode
 ├── ayur_phytochemical_inventory.json     # 839 verified, canonical Ayurvedic seeds
@@ -123,8 +132,9 @@ D:\Ethnogen_V2
 ├── setup_autodock_zn.py                  # Automated installer for local Vina-Zn compiler
 ├── bin/                                  # Local C++ executables (vina.exe, autodock4_zn.exe)
 ├── cleaned_targets/                      # Sanitized, chain-isolated protein target structures
+├── experiments/, results/                # Benchmarking and ablation study artifacts
 ├── src/ethnogen_nexus/
-│   ├── api/                              # FastAPI web server and responsive Web UI
+│   ├── api/                              # FastAPI web server and Multi-UI static assets
 │   ├── core/                             # Target Ingestor, Error Handling, and DeviceConfig
 │   ├── database/                         # WAL-mode concurrency connection managers
 │   ├── models/                           # PhytoFormer (SMILES GPT), Classifiers, and EGNN

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EthnoGen Nexus — Minimalist Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css" id="theme-stylesheet">
+    <!-- 3Dmol.js Dependency -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/3dmol/2.0.4/3Dmol-min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Top Header -->
+        <header class="main-header">
+            <div class="header-logo">
+                <span class="logo-text">ETHNOGEN // <span class="accent-text">NEXUS</span></span>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-toggle" aria-label="Toggle light/dark mode">
+                    <span class="icon-sun">☼</span>
+                    <span class="icon-moon">☾</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- COLUMN 1: Sidebar -->
+            <aside class="sidebar">
+                <nav class="sidebar-nav">
+                    <ul>
+                        <li><a href="#" class="nav-link active" data-view="workspace">Workspace</a></li>
+                        <li><a href="#" class="nav-link" data-view="seeds">Seeds</a></li>
+                        <li><a href="#" class="nav-link" data-view="ledger">Ledger</a></li>
+                        <li><a href="#" class="nav-link" data-view="quarantine">Quarantine</a></li>
+                        <li><a href="#" class="nav-link" data-view="synergy">Synergy</a></li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <!-- COLUMN 2: Spacious Central Focus Grid -->
+            <main class="focus-grid">
+                <!-- Workspace View -->
+                <section id="view-workspace" class="view-section active">
+                    <div class="section-header">
+                        <h2>Workspace Orchestrator</h2>
+                        <p class="subtitle">Launch screening pipelines against targeted pockets.</p>
+                    </div>
+
+                    <!-- Live Progress Panel -->
+                    <div class="live-progress-panel" style="background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow); position: relative; overflow: hidden;">
+                        <h4 style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 16px;">Live Funnel Pipeline Status</h4>
+                        <div class="funnel-stages" style="display: flex; justify-content: space-between; align-items: center; position: relative; gap: 8px;">
+                            <div class="funnel-stage-ring inactive" id="ring-s1" data-stage="1" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-1</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">PAINS</span>
+                            </div>
+                            <div class="funnel-stage-ring inactive" id="ring-s2" data-stage="2" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-2</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">QED</span>
+                            </div>
+                            <div class="funnel-stage-ring inactive" id="ring-s3" data-stage="3" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-3</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">hERG/CYP</span>
+                            </div>
+                            <div class="funnel-stage-ring inactive" id="ring-s4" data-stage="4" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-4</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">5-HT</span>
+                            </div>
+                            <div class="funnel-stage-ring inactive" id="ring-s5" data-stage="5" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-5</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">Conform</span>
+                            </div>
+                            <div class="funnel-stage-ring inactive" id="ring-s6" data-stage="6" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-6</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">EGNN</span>
+                            </div>
+                            <div class="funnel-stage-ring inactive" id="ring-s7" data-stage="7" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-7</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">Vina</span>
+                            </div>
+                            <div class="funnel-stage-ring inactive" id="ring-s8" data-stage="8" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); background-color: var(--bg-base); transition: all 0.4s ease; position: relative; z-index: 2;">
+                                <span class="ring-label" style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary);">S-8</span>
+                                <span class="ring-name" style="font-size: 0.55rem; color: var(--text-secondary); font-weight: 500;">FVS</span>
+                            </div>
+                            <!-- Connecting background progress track -->
+                            <div class="funnel-track-bg" style="position: absolute; height: 4px; left: 20px; right: 20px; background-color: var(--border-color); top: 25px; z-index: 1;"></div>
+                            <div id="funnel-track-fill" style="position: absolute; height: 4px; left: 20px; width: 0%; background-color: var(--accent); top: 25px; z-index: 1; transition: width 0.4s ease;"></div>
+                        </div>
+                        <div id="particle-rain-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3;"></div>
+                    </div>
+
+                    <div class="workspace-card">
+
+                        <form id="funnel-form">
+                            <div class="form-group">
+                                <label for="target_pdb_id">Target PDB ID</label>
+                                <input type="text" id="target_pdb_id" value="6LU7" required placeholder="e.g. 6LU7">
+                            </div>
+                            <div class="form-group">
+                                <label for="target_protein_name">Protein Name</label>
+                                <input type="text" id="target_protein_name" value="SARS-CoV-2 Main Protease" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="botanical_precursor">Botanical Precursor / Symptom</label>
+                                <input type="text" id="botanical_precursor" value="Curcuma longa" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="seed_name">Seed Molecule Name</label>
+                                <input type="text" id="seed_name" value="Curcumin" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="seed_smiles">Seed SMILES</label>
+                                <input type="text" id="seed_smiles" value="COC1=C(C=CC(=C1)/C=C/C(=O)CC(=O)/C=C/C2=CC(=C(C=C2)O)OC)O" class="mono-input" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group checkbox-group">
+                                    <input type="checkbox" id="metalloprotein_flag">
+                                    <label for="metalloprotein_flag">Metalloprotein Target</label>
+                                </div>
+                                <div class="form-group checkbox-group">
+                                    <input type="checkbox" id="is_cns_target">
+                                    <label for="is_cns_target">CNS Indication (5-HT Filter)</label>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary">Initiate Virtual Screen</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- Seeds View -->
+                <section id="view-seeds" class="view-section">
+                    <div class="section-header">
+                        <h2>Ayurvedic Phytochemical Seeds</h2>
+                        <p class="subtitle">Direct botanical extraction candidates.</p>
+                    </div>
+                    <div class="table-container">
+                        <table id="seeds-table">
+                            <colgroup>
+                                <col style="width:22%">
+                                <col style="width:28%">
+                                <col style="width:50%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Source Plant</th>
+                                    <th>SMILES</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Ledger View -->
+                <section id="view-ledger" class="view-section">
+                    <div class="section-header">
+                        <h2>Discovery Ledger</h2>
+                        <p class="subtitle">Systematic log of verified and evaluated leads.</p>
+                    </div>
+                    <div class="table-container">
+                        <table id="ledger-table">
+                            <colgroup>
+                                <col style="width:11%">
+                                <col style="width:17%">
+                                <col style="width:8%">
+                                <col style="width:27%">
+                                <col style="width:10%">
+                                <col style="width:12%">
+                                <col style="width:15%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Seed</th>
+                                    <th>Target PDB</th>
+                                    <th>SMILES</th>
+                                    <th>Predicted pKd</th>
+                                    <th>Vina Score</th>
+                                    <th>AL Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Quarantine View -->
+                <section id="view-quarantine" class="view-section">
+                    <div class="section-header">
+                        <h2>Anomaly Quarantine Queue</h2>
+                        <p class="subtitle">Divergence anomalies flagged for active learning review.</p>
+                    </div>
+                    <div class="table-container">
+                        <table id="quarantine-table">
+                            <colgroup>
+                                <col style="width:12%">
+                                <col style="width:34%">
+                                <col style="width:12%">
+                                <col style="width:14%">
+                                <col style="width:13%">
+                                <col style="width:15%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>SMILES</th>
+                                    <th>Pred pKd</th>
+                                    <th>Vina Score</th>
+                                    <th>Divergence</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Synergy View -->
+                <section id="view-synergy" class="view-section">
+                    <div class="section-header">
+                        <h2>Polypharmacy Synergy Pairs</h2>
+                        <p class="subtitle">Shielded combinations sorted by synergistic potential.</p>
+                    </div>
+                    <div class="table-container">
+                        <table id="synergy-table">
+                            <colgroup>
+                                <col style="width:18%">
+                                <col style="width:24%">
+                                <col style="width:18%">
+                                <col style="width:18%">
+                                <col style="width:22%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Lead ID</th>
+                                    <th>Adjuvant</th>
+                                    <th>Shielding Prob</th>
+                                    <th>Gate</th>
+                                    <th>Synergy Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Backdrop (active only on narrow viewports, where the drawer becomes an overlay) -->
+            <div class="details-backdrop" id="details-backdrop"></div>
+
+            <!-- COLUMN 3: Sliding Details Panel -->
+            <aside class="details-panel" id="details-panel">
+                <div class="panel-header">
+                    <h3>Compound Details</h3>
+                    <button class="btn-close" id="panel-close-btn">&times;</button>
+                </div>
+                <div class="panel-content">
+                    <!-- WebGL Viewer -->
+                    <div class="panel-section">
+                        <h4>3D Pocket Conformation</h4>
+                        <div id="3dmol-viewer" class="viewer-3d">
+                            <div class="viewer-placeholder">Select a docked molecule to visualize pocket conformation</div>
+                        </div>
+                        <div id="viewer-controls" class="viewer-controls hidden">
+                            <span class="badge">Ligand: Yellow Sticks</span>
+                            <span class="badge">Protein: Grey Cartoon</span>
+                        </div>
+                    </div>
+
+                    <!-- ADMET Radar & Gauges -->
+                    <div class="panel-section">
+                        <h4>ADMET Profiling</h4>
+                        <div class="radar-container" style="display: flex; justify-content: center; margin-bottom: 16px;">
+                            <svg id="admet-radar" viewBox="0 0 100 100" style="width: 180px; height: 180px;">
+                                <!-- Radar outer and inner background rings -->
+                                <polygon points="50,10 90,50 50,90 10,50" class="radar-bg" style="fill: rgba(var(--accent-rgb), 0.03); stroke: var(--border-color); stroke-width: 0.5;" />
+                                <polygon points="50,25 75,50 50,75 25,50" class="radar-bg" style="fill: none; stroke: var(--border-color); stroke-width: 0.5; stroke-dasharray: 2 2;" />
+                                <polygon points="50,40 60,50 50,60 40,50" class="radar-bg" style="fill: none; stroke: var(--border-color); stroke-width: 0.5; stroke-dasharray: 1 1;" />
+                                <!-- Axis lines -->
+                                <line x1="50" y1="10" x2="50" y2="90" style="stroke: var(--border-color); stroke-width: 0.5;" />
+                                <line x1="10" y1="50" x2="90" y2="50" style="stroke: var(--border-color); stroke-width: 0.5;" />
+                                <!-- Labels -->
+                                <text x="50" y="8" text-anchor="middle" class="radar-label-text" style="font-family: var(--font-ui); font-size: 7px; fill: var(--text-secondary); font-weight: 600;">QED</text>
+                                <text x="93" y="52" text-anchor="start" class="radar-label-text" style="font-family: var(--font-ui); font-size: 7px; fill: var(--text-secondary); font-weight: 600;">Fsp3</text>
+                                <text x="50" y="97" text-anchor="middle" class="radar-label-text" style="font-family: var(--font-ui); font-size: 7px; fill: var(--text-secondary); font-weight: 600;">ESOL</text>
+                                <text x="7" y="52" text-anchor="end" class="radar-label-text" style="font-family: var(--font-ui); font-size: 7px; fill: var(--text-secondary); font-weight: 600;">SA</text>
+                                <!-- Interactive morphing polygon -->
+                                <polygon id="radar-poly" points="50,50 50,50 50,50 50,50" class="radar-poly-fill" style="fill: rgba(93, 185, 150, 0.25); stroke: var(--accent); stroke-width: 1.5; transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);" />
+                            </svg>
+                        </div>
+                        <div class="admet-gauges">
+                            <div class="gauge-card">
+                                <span class="gauge-label">QED</span>
+                                <div class="gauge-progress-bar">
+                                    <div id="gauge-qed-fill" class="gauge-fill" style="width: 0%"></div>
+                                </div>
+                                <span id="gauge-qed-val" class="gauge-value">--</span>
+                            </div>
+                            <div class="gauge-card">
+                                <span class="gauge-label">Fsp3</span>
+                                <div class="gauge-progress-bar">
+                                    <div id="gauge-fsp3-fill" class="gauge-fill" style="width: 0%"></div>
+                                </div>
+                                <span id="gauge-fsp3-val" class="gauge-value">--</span>
+                            </div>
+                            <div class="gauge-card">
+                                <span class="gauge-label">ESOL LogS</span>
+                                <div class="gauge-progress-bar">
+                                    <div id="gauge-esol-fill" class="gauge-fill" style="width: 0%"></div>
+                                </div>
+                                <span id="gauge-esol-val" class="gauge-value">--</span>
+                            </div>
+                            <div class="gauge-card">
+                                <span class="gauge-label">SA Score</span>
+                                <div class="gauge-progress-bar">
+                                    <div id="gauge-sa-fill" class="gauge-fill" style="width: 0%"></div>
+                                </div>
+                                <span id="gauge-sa-val" class="gauge-value">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Learning Divergence Gauge -->
+                    <div class="panel-section">
+                        <h4>Active Learning Divergence</h4>
+                        <div class="divergence-container">
+                            <div class="divergence-meta">
+                                <div>EGNN: <span id="div-egnn-val">--</span></div>
+                                <div>Vina: <span id="div-vina-val">--</span></div>
+                            </div>
+                            <div class="divergence-track" style="height: 12px; background-color: var(--gauge-bg); border-radius: 6px; position: relative; margin-bottom: 12px; overflow: visible;">
+                                <div id="div-tension-line" class="divergence-tension-line" style="position: absolute; height: 4px; top: 4px; background: repeating-linear-gradient(90deg, #e9c46a, #e9c46a 3px, transparent 3px, transparent 6px); border-radius: 2px; transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1); width: 0%; left: 0%;"></div>
+                                <div id="div-dot-pred" class="divergence-dot pred-dot" style="position: absolute; width: 12px; height: 12px; border-radius: 50%; background-color: var(--accent); border: 2px solid var(--bg-surface); top: 0px; left: 0%; transform: translateX(-50%); transition: left 0.6s cubic-bezier(0.25, 1, 0.5, 1); z-index: 2;" title="EGNN Predicted pKd"></div>
+                                <div id="div-dot-vina" class="divergence-dot vina-dot" style="position: absolute; width: 12px; height: 12px; border-radius: 50%; background-color: var(--danger); border: 2px solid var(--bg-surface); top: 0px; left: 0%; transform: translateX(-50%); transition: left 0.6s cubic-bezier(0.25, 1, 0.5, 1); z-index: 2;" title="Vina Docking pKd"></div>
+                            </div>
+                            <div class="divergence-label">
+                                Divergence: <span id="div-delta-val" class="mono">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- S-8 Retrosynthesis Timeline -->
+                    <div class="panel-section">
+                        <h4>S-8 Retrosynthesis Routing <span id="synthesis-status-badge" class="badge badge-pending" style="margin-left: 8px; vertical-align: middle;"></span></h4>
+                        <div id="s8-timeline" class="timeline-horizontal">
+                            <div class="timeline-empty">Select a compound to view synthesis pathway</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

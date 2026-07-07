@@ -1,0 +1,6 @@
+{
+    "description": "Experiment 01 - Random Split Baselines",
+    "train_size": 163,
+    "val_size": 20,
+    "test_size": 21
+}

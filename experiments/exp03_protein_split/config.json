@@ -1,0 +1,6 @@
+{
+    "description": "Experiment 03 - Protein Held-Out Split",
+    "train_size": 1204,
+    "val_size": 141,
+    "test_size": 155
+}

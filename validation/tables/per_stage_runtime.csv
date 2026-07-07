@@ -1,0 +1,7 @@
+Stage,AvgLatencyMs
+S-1..S-4 (CPU Safety GAT),13.522148132324219
+S-4.5 (Solubility Gate),1.1604785919189453
+S-5 (3D Conformation),53.856849670410156
+S-6 (3D EGNN Affinity),655.6171417236328
+S-7 (Vina Docking - Mock),6.867408752441406
+S-8 (Retrosynthesis),4.027318954467773

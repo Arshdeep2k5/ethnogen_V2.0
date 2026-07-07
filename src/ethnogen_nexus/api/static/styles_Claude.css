@@ -1,0 +1,891 @@
+/* src/ethnogen_nexus/api/static/styles.css */
+
+/* =============================================================================
+   1. Design System & CSS Variables
+   ============================================================================= */
+:root {
+    /* Fonts */
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', Courier, monospace;
+
+    /* Transitions */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Deep Obsidian Dark Mode (Default) */
+html[data-theme="dark"] {
+    --bg-base: #121519;
+    --bg-surface: #1a1e24;
+    --bg-header: #0d0f12;
+    --bg-sidebar: #0f1215;
+    
+    --border-color: #262c35;
+    --border-active: #4a5768;
+
+    --text-primary: #e3e9f0;
+    --text-secondary: #8e9cae;
+    --text-muted: #536275;
+
+    --accent: #5db996;
+    --accent-rgb: 93, 185, 150;
+    --accent-hover: #4ea884;
+    --danger: #e26d5c;
+    --warning: #e9c46a;
+    --success: #5db996;
+
+    --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    --gauge-bg: #212831;
+}
+
+/* Nord-Botanical Light Mode */
+html[data-theme="light"] {
+    --bg-base: #F5F4F0;
+    --bg-surface: #ffffff;
+    --bg-header: #eae8e1;
+    --bg-sidebar: #eae8e1;
+
+    --border-color: #dcdad0;
+    --border-active: #b1ad9f;
+
+    --text-primary: #2d332f;
+    --text-secondary: #5e6b61;
+    --text-muted: #8e9b91;
+
+    --accent: #5f8d6d;
+    --accent-rgb: 95, 141, 109;
+    --accent-hover: #4e765a;
+    --danger: #cc665c;
+    --warning: #b38b2d;
+    --success: #5f8d6d;
+
+    --shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
+    --gauge-bg: #e3e1d7;
+}
+
+/* =============================================================================
+   2. Reset & Core Page Layout
+   ============================================================================= */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-ui);
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition-smooth);
+}
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+/* Header styling */
+.main-header {
+    height: 60px;
+    background-color: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 24px;
+    z-index: 100;
+    transition: var(--transition-smooth);
+}
+
+.logo-text {
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    color: var(--text-primary);
+}
+
+.accent-text {
+    color: var(--accent);
+}
+
+.btn-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.25rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    border-radius: 50%;
+    transition: var(--transition-smooth);
+}
+
+.btn-toggle:hover {
+    color: var(--accent);
+    background-color: var(--border-color);
+}
+
+html[data-theme="dark"] .icon-sun { display: block; }
+html[data-theme="dark"] .icon-moon { display: none; }
+html[data-theme="light"] .icon-sun { display: none; }
+html[data-theme="light"] .icon-moon { display: block; }
+
+/* 3-Column Grid Layout */
+.main-layout {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 60px);
+    overflow: hidden;
+    min-width: 0;
+}
+
+/* =============================================================================
+   3. Sidebar (Column 1)
+   ============================================================================= */
+.sidebar {
+    width: 200px;
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    padding: 24px 0;
+    flex-shrink: 0;
+    transition: var(--transition-smooth);
+}
+
+.sidebar-nav ul {
+    list-style: none;
+}
+
+.sidebar-nav li {
+    margin-bottom: 4px;
+}
+
+.nav-link {
+    display: block;
+    padding: 12px 24px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border-left: 2px solid transparent;
+    transition: var(--transition-smooth);
+}
+
+.nav-link:hover {
+    color: var(--accent);
+    background-color: rgba(var(--accent-rgb), 0.05);
+}
+
+.nav-link.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background-color: rgba(var(--accent-rgb), 0.08);
+}
+
+/* =============================================================================
+   4. Central Focus Grid (Column 2)
+   ============================================================================= */
+.focus-grid {
+    flex: 1;
+    min-width: 0;
+    padding: 32px;
+    overflow-y: auto;
+    background-color: var(--bg-base);
+    transition: var(--transition-smooth);
+}
+
+.view-section {
+    display: none;
+}
+
+.view-section.active {
+    display: block;
+    animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.section-header h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+}
+
+.subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 32px;
+}
+
+/* Table styling */
+.table-container {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-width: 0;
+    box-shadow: var(--shadow);
+    transition: var(--transition-smooth);
+}
+
+table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.875rem;
+}
+
+th {
+    background-color: rgba(0,0,0,0.02);
+    padding: 14px 20px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-color);
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+}
+
+td {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Cells holding interactive controls (buttons) need to escape the ellipsis/nowrap rule above */
+td.td-actions {
+    overflow: visible;
+    white-space: normal;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+tr {
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+tr:hover {
+    background-color: rgba(var(--accent-rgb), 0.03);
+}
+
+tr:active {
+    transform: scale(0.998);
+}
+
+tr.selected {
+    background-color: rgba(var(--accent-rgb), 0.06);
+}
+
+tr:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+@keyframes rowFlash {
+    0% { background-color: rgba(var(--accent-rgb), 0.22); }
+    100% { background-color: transparent; }
+}
+
+tr.row-flash {
+    animation: rowFlash 0.5s ease-out;
+}
+
+.mono {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+}
+
+/* Vina Docking Score color-coding: <= -8.0 strong binder, -6.0 to -7.9 moderate, > -6.0 weak */
+.vina-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+}
+
+.vina-score::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.vina-good { color: var(--success); }
+.vina-good::before { background-color: var(--success); box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.6); }
+
+.vina-mid { color: var(--warning); }
+.vina-mid::before { background-color: var(--warning); }
+
+.vina-poor { color: var(--danger); }
+.vina-poor::before { background-color: var(--danger); }
+
+.vina-na { color: var(--text-muted); }
+.vina-na::before { background-color: var(--text-muted); }
+
+/* Form / Workspace Card */
+.workspace-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 32px;
+    max-width: 600px;
+    box-shadow: var(--shadow);
+    transition: var(--transition-smooth);
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.form-group input[type="text"] {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    border-radius: 6px;
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    transition: var(--transition-smooth);
+}
+
+.form-group input[type="text"]:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.form-group input.mono-input {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+}
+
+.form-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checkbox-group input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: #ffffff;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+}
+
+/* Badges */
+.badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.badge-verified {
+    background-color: rgba(93, 185, 150, 0.1);
+    color: #5db996;
+}
+
+.badge-quarantine {
+    background-color: rgba(226, 109, 92, 0.1);
+    color: #e26d5c;
+}
+
+.badge-pending {
+    background-color: rgba(233, 196, 110, 0.1);
+    color: #e9c46a;
+}
+
+/* Action button */
+.btn-action {
+    background: none;
+    border: 1px solid var(--border-color);
+    padding: 6px 12px;
+    border-radius: 4px;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: var(--transition-smooth);
+}
+
+.btn-action:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* =============================================================================
+   5. Sliding Details Panel (Column 3)
+   ============================================================================= */
+.details-backdrop {
+    display: none;
+}
+
+.details-panel {
+    width: 420px;
+    background-color: var(--bg-surface);
+    border-left: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transform: translateX(100%);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), var(--transition-smooth);
+    box-shadow: var(--shadow);
+    z-index: 50;
+}
+
+.details-panel.open {
+    transform: translateX(0);
+}
+
+.panel-header {
+    height: 60px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.panel-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.btn-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: var(--transition-smooth);
+}
+
+.btn-close:hover {
+    color: var(--accent);
+}
+
+.panel-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+}
+
+.panel-section {
+    margin-bottom: 32px;
+}
+
+.panel-section h4 {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+}
+
+/* 3D WebGL Viewer */
+.viewer-3d {
+    width: 100%;
+    height: 250px;
+    background-color: var(--bg-base);
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    position: relative;
+}
+
+.viewer-placeholder {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    padding: 0 24px;
+}
+
+.viewer-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.viewer-controls.hidden {
+    display: none;
+}
+
+.viewer-controls .badge {
+    background-color: var(--bg-base);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+/* Minimalist ADMET Gauges */
+.admet-gauges {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.gauge-card {
+    background-color: var(--bg-base);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: var(--transition-smooth);
+}
+
+.gauge-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    width: 80px;
+}
+
+.gauge-progress-bar {
+    flex: 1;
+    height: 6px;
+    background-color: var(--gauge-bg);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.gauge-fill {
+    height: 100%;
+    background-color: var(--accent);
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gauge-value {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 500;
+    width: 50px;
+    text-align: right;
+}
+
+/* Active Learning Divergence Gauge */
+.divergence-container {
+    background-color: var(--bg-base);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 16px;
+    transition: var(--transition-smooth);
+}
+
+.divergence-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.divergence-progress {
+    height: 6px;
+    background-color: var(--gauge-bg);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.divergence-fill {
+    height: 100%;
+    background-color: var(--accent);
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.divergence-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.divergence-label span {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* S-8 Retrosynthesis Timeline */
+.timeline-horizontal {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 8px 4px;
+}
+
+.timeline-empty {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.timeline-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.step-node {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: var(--gauge-bg);
+    border: 2px solid var(--border-color);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.timeline-step.active .step-node {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+}
+
+.step-content {
+    flex: 1;
+}
+
+.step-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.step-desc {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+/* =============================================================================
+   6. Funnel Stages, Rings, and Particle Rain Animations
+   ============================================================================= */
+@keyframes breathe {
+    0%, 100% {
+        opacity: 0.4;
+        box-shadow: 0 0 4px rgba(var(--accent-rgb), 0.2);
+    }
+    50% {
+        opacity: 1.0;
+        box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.7);
+    }
+}
+
+.funnel-stage-ring.active {
+    border-color: var(--accent) !important;
+    background-color: rgba(var(--accent-rgb), 0.1) !important;
+    animation: breathe 2s infinite ease-in-out;
+}
+
+.funnel-stage-ring.passed {
+    border-color: var(--accent) !important;
+    background-color: rgba(var(--accent-rgb), 0.2) !important;
+}
+
+.funnel-stage-ring.inactive {
+    opacity: 0.5;
+}
+
+/* Particle Rain */
+@keyframes particleFall {
+    0% {
+        transform: translateY(-20px) scale(0.8);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.8;
+    }
+    90% {
+        opacity: 0.4;
+    }
+    100% {
+        transform: translateY(120px) scale(0.5);
+        opacity: 0;
+    }
+}
+
+.particle {
+    position: absolute;
+    width: 2px;
+    height: 6px;
+    background-color: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particleFall 1.5s linear infinite;
+}
+
+/* =============================================================================
+   7. Active Learning Needle Sweeping & Tension Line
+   ============================================================================= */
+@keyframes pulseTension {
+    0%, 100% {
+        opacity: 0.6;
+        filter: brightness(1);
+    }
+    50% {
+        opacity: 1;
+        filter: brightness(1.3);
+        box-shadow: 0 0 8px #e9c46a;
+    }
+}
+
+.divergence-tension-line {
+    animation: pulseTension 1.5s infinite ease-in-out;
+    background-color: #e9c46a !important;
+}
+
+.divergence-dot {
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+}
+
+.pred-dot {
+    background-color: var(--accent) !important;
+}
+
+.vina-dot {
+    background-color: var(--danger) !important;
+}
+
+/* =============================================================================
+   8. Radar Chart Additional Styles
+   ============================================================================= */
+.radar-bg, .radar-axis {
+    transition: stroke var(--transition-smooth);
+}
+
+.radar-label-text {
+    transition: fill var(--transition-smooth);
+}
+
+/* =============================================================================
+   9. Accessibility — keyboard focus & reduced motion
+   ============================================================================= */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+.nav-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* =============================================================================
+   10. Responsive — narrow viewports
+   On screens where a fixed 200px sidebar + flexible center + fixed 420px drawer
+   no longer comfortably fit, the details panel becomes a fixed overlay instead
+   of a layout column, so the center content/tables can never be squeezed into
+   horizontal scrolling.
+   ============================================================================= */
+@media (max-width: 1199px) {
+    .details-panel {
+        position: fixed;
+        top: 60px;
+        right: 0;
+        height: calc(100vh - 60px);
+        width: min(420px, 100vw);
+        z-index: 60;
+    }
+
+    .details-backdrop {
+        display: block;
+        position: fixed;
+        top: 60px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+        z-index: 55;
+    }
+
+    .details-backdrop.visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+@media (max-width: 720px) {
+    .focus-grid {
+        padding: 16px;
+    }
+
+    .section-header h2 {
+        font-size: 1.25rem;
+    }
+}
