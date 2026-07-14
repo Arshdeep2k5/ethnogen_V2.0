@@ -7,10 +7,10 @@ import numpy as np
 import sys
 sys.path.insert(0, os.path.abspath('src'))
 
-from ethnogen_nexus.models.egnn import EGNN
+from ethnogen_nexus.models.stable_egnn import StableEGNN
 from ethnogen_nexus.core.molecule_object import MoleculeObject
 from ethnogen_nexus.pipeline.stage_5_conformation import generate_pocket_conformation
-from ethnogen_nexus.pipeline.stage_6_affinity import molecule_to_pyg_graph
+from ethnogen_nexus.pipeline.stage_6_affinity import molecule_to_pyg_graph, fetch_protein_pocket_3d
 
 def main():
     print("[ACTIVE LEARNING] Starting High-Affinity Fine-Tuning Session...")
@@ -51,18 +51,8 @@ def main():
             # Ingest to ensure chain isolation and cache database record creation
             t_info = ingestor.ingest_target(pdb_id=pdb_id, pdb_path=pdb_path)
             
-            # Load embedding
-            esm2_path = t_info["embedding_path"]
-            if not os.path.exists(esm2_path):
-                raise FileNotFoundError(f"ESM-2 embedding file not found at: {esm2_path}")
-            
-            emb = torch.load(esm2_path, map_location=device)
-            if emb.dim() > 1:
-                emb = emb.mean(dim=0)
-                
             target_cache[pdb_id] = {
-                "pocket_anchor": t_info["pocket_anchor"],
-                "embedding": emb
+                "pocket_anchor": t_info["pocket_anchor"]
             }
         return target_cache[pdb_id]
     
@@ -79,7 +69,6 @@ def main():
         try:
             t_info = get_target_info(target_id)
             pocket_anchor = t_info["pocket_anchor"]
-            target_emb = t_info["embedding"]
         except Exception as e:
             print(f"      [WARN] Skipping hit {mol_id} due to target fetch error: {e}")
             continue
@@ -90,15 +79,24 @@ def main():
         # Build PyG graph
         pyg_data = molecule_to_pyg_graph(mol_obj)
         
+        try:
+            pos_protein, x_protein = fetch_protein_pocket_3d(target_id, db_path, mol_obj)
+        except Exception as e:
+            print(f"      [WARN] Skipping hit {mol_id} due to 3D pocket extraction error: {e}")
+            continue
+            
         # Convert Vina (kcal/mol) to pKd
         real_pkd = -vina_score / 1.36
         
-        batch_data.append((pyg_data, target_emb, real_pkd))
+        batch_data.append((pyg_data, x_protein, pos_protein, real_pkd))
         
     # Load Model
-    model = EGNN(node_dim=9, hidden_dim=64, protein_dim=320)
+    model = StableEGNN(node_dim=9, hidden_dim=64, protein_dim=320, num_layers=3, fusion_mode="distance_masked")
+    initial_model_path = str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
     model_path = str(MODELS_CACHE_DIR / "affinity_gnn_trained.pt")
-    if os.path.exists(model_path):
+    if os.path.exists(initial_model_path):
+        model.load_state_dict(torch.load(initial_model_path, map_location=device))
+    elif os.path.exists(model_path):
         model.load_state_dict(torch.load(model_path, map_location=device))
     model.to(device)
     model.train()
@@ -109,17 +107,18 @@ def main():
     epochs = 40
     for ep in range(epochs):
         total_loss = 0
-        for pyg_data, target_emb, real_pkd in batch_data:
+        for pyg_data, x_protein, pos_protein, real_pkd in batch_data:
             pyg_data = pyg_data.to(device)
-            target_t = target_emb.to(device)
+            x_prot = x_protein.to(device)
+            pos_prot = pos_protein.to(device)
             
             optimizer.zero_grad()
             
-            # Forward (using dynamic target embedding)
-            pred_pkd = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, target_t)
+            # Forward (using true 3D pocket)
+            pred_pkd, _ = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, x_prot, pos_prot)
             
             # Loss
-            target_pkd = torch.tensor([[real_pkd]], dtype=torch.float32).to(device)
+            target_pkd = torch.tensor([real_pkd], dtype=torch.float32).to(device)
             loss = criterion(pred_pkd, target_pkd)
             
             loss.backward()
@@ -140,14 +139,17 @@ def main():
         try:
             t_info = get_target_info("4EY7")
             pocket_anchor = t_info["pocket_anchor"]
-            target_emb = t_info["embedding"]
             
             mol_obj = MoleculeObject(smiles=glabridin_smi)
             generate_pocket_conformation(mol_obj, pocket_anchor)
             pyg_data = molecule_to_pyg_graph(mol_obj).to(device)
             
+            pos_protein, x_protein = fetch_protein_pocket_3d("4EY7", db_path, mol_obj)
+            pos_protein = pos_protein.to(device)
+            x_protein = x_protein.to(device)
+            
             with torch.no_grad():
-                pred_pkd = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, target_emb.to(device))
+                pred_pkd, _ = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, x_protein, pos_protein)
                 
             print(f"===========================================================")
             print(f"Glabridin AL Predicted pKd: {pred_pkd.item():.4f}")
