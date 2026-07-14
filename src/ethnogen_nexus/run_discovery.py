@@ -512,7 +512,8 @@ if __name__ == "__main__":
         res = run_pipeline(
             symptom=symptom_context,
             target_pdb=target_pdb_path,
-            seed_smiles=curcumin_smiles
+            seed_smiles=curcumin_smiles,
+            batch_size=2
         )
         if res:
             print("\n==================================================")

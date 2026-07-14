@@ -1,0 +1,4 @@
+Pipeline,TotalTimeSeconds,DockingHours,Leads,LeadRecallPct
+A: Dock Everything,64343.0,17.873055555555556,443,100.0
+C1: EthnoGen (Raw),3171.995,0.0875,7,1.580135440180587
+C2: EthnoGen (Calibrated),17365.995,3.9875,315,71.10609480812641

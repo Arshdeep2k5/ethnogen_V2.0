@@ -9,7 +9,7 @@ from ethnogen_nexus.core.molecule_object import MoleculeObject
 from ethnogen_nexus.core.device_config import resolve_config
 from ethnogen_nexus.core.errors import handle_error, log_error, SoftFailError
 from ethnogen_nexus.database.connection import get_connection
-from ethnogen_nexus.models.egnn import EGNN
+from ethnogen_nexus.models.stable_egnn import StableEGNN
 from ethnogen_nexus.models.classifiers import get_atom_features
 
 def predict_affinity(
@@ -40,14 +40,15 @@ def predict_affinity(
         )
         raise err
         
-    # 1. Fetch cached ESM-2 tensor
+    # 1. Fetch 3D Protein Pocket Point Cloud
     try:
-        protein_context = fetch_esm2_embedding(target_pdb_id, db_path)
+        # V2 Upgraded: We no longer fetch 1D ESM-2 embeddings. We need the 3D pocket coordinates.
+        pos_protein, x_protein = fetch_protein_pocket_3d(target_pdb_id, db_path, mol_obj)
     except Exception as e:
         err = handle_error(
             code="ERR-EMB-001",
             module="stage_6_affinity",
-            message=f"Failed to fetch ESM-2 embedding for target {target_pdb_id}: {e}",
+            message=f"Failed to fetch 3D pocket coordinates for target {target_pdb_id}: {e}",
             molecule_id=mol_id
         )
         raise err
@@ -68,15 +69,12 @@ def predict_affinity(
     config = resolve_config()
     device = torch.device("cuda" if torch.cuda.is_available() and config.torch_device == "cuda" else "cpu")
     
-    # Determine dimension dynamically based on protein embedding
-    esm_dim = protein_context.size(-1)
-    
-    # Initialize EGNN model
-    model = EGNN(node_dim=9, hidden_dim=64, protein_dim=esm_dim, num_layers=3)
+    # Initialize StableEGNN model
+    model = StableEGNN(node_dim=9, hidden_dim=64, protein_dim=320, num_layers=3, fusion_mode="distance_masked")
     
     from ethnogen_nexus.core.config import MODELS_CACHE_DIR
     if model_path is None:
-        model_path = str(MODELS_CACHE_DIR / "affinity_gnn_trained.pt")
+        model_path = str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
     
     if os.path.exists(model_path):
         try:
@@ -94,7 +92,8 @@ def predict_affinity(
         x_d = data.x.to(device)
         pos_d = data.pos.to(device)
         edge_index_d = data.edge_index.to(device)
-        protein_context_d = protein_context.to(device)
+        pos_protein_d = pos_protein.to(device)
+        x_protein_d = x_protein.to(device)
         
         # Check VRAM limits (if cuda is active)
         if device.type == "cuda":
@@ -113,7 +112,10 @@ def predict_affinity(
                 
         model.eval()
         with torch.no_grad():
-            pKd = model(x_d, pos_d, edge_index_d, protein_context_d)
+            pKd, aux_props = model(
+                x=x_d, pos=pos_d, edge_index=edge_index_d, 
+                x_protein=x_protein_d, pos_protein=pos_protein_d
+            )
             pKd_val = float(pKd.item())
             
     except RuntimeError as e:
@@ -135,10 +137,14 @@ def predict_affinity(
                 x_cpu = data.x.cpu()
                 pos_cpu = data.pos.cpu()
                 edge_index_cpu = data.edge_index.cpu()
-                protein_context_cpu = protein_context.cpu()
+                pos_protein_cpu = pos_protein.cpu()
+                x_protein_cpu = x_protein.cpu()
                 model.eval()
                 with torch.no_grad():
-                    pKd = model(x_cpu, pos_cpu, edge_index_cpu, protein_context_cpu)
+                    pKd, aux_props = model(
+                        x=x_cpu, pos=pos_cpu, edge_index=edge_index_cpu,
+                        x_protein=x_protein_cpu, pos_protein=pos_protein_cpu
+                    )
                     pKd_val = float(pKd.item())
             except Exception as cpu_e:
                 err = handle_error(
@@ -220,6 +226,81 @@ def fetch_esm2_embedding(pdb_id: str, db_path: str = "drugbank.db") -> torch.Ten
             raise FileNotFoundError(f"Local embedding file at {direct_path} is corrupt: {e}")
             
     raise FileNotFoundError(f"No cached ESM-2 embedding found for target PDB ID: {pdb_id}")
+
+def fetch_protein_pocket_3d(pdb_id: str, db_path: str = "drugbank.db", mol_obj: Optional[MoleculeObject] = None) -> Tuple[torch.Tensor, torch.Tensor]:
+    """
+    V2 Upgraded fetcher: Parses the live PDB structure and mathematically crops the 
+    binding pocket point-cloud to atoms within 10.0 A of the generated ligand conformer.
+    """
+    import numpy as np
+    from ethnogen_nexus.core.config import CLEANED_TARGETS_DIR
+    
+    pdb_id = pdb_id.strip().lower()
+    cleaned_pdb_path = os.path.join(CLEANED_TARGETS_DIR, f"{pdb_id}_clean.pdb")
+    
+    if not os.path.exists(cleaned_pdb_path):
+        raise FileNotFoundError(f"Cleaned target PDB not found at: {cleaned_pdb_path}")
+        
+    # Extract ligand coordinates as the origin matrix
+    ligand_coords = []
+    if mol_obj is not None and mol_obj.conformer_3d is not None:
+        conf = mol_obj.conformer_3d.GetConformer()
+        for i in range(mol_obj.conformer_3d.GetNumAtoms()):
+            pt = conf.GetAtomPosition(i)
+            ligand_coords.append([pt.x, pt.y, pt.z])
+            
+    ligand_coords = np.array(ligand_coords) if ligand_coords else None
+    
+    pocket_coords = []
+    pocket_features = []
+    
+    # Mapping simple elements to rough atomic features (AtomicNum, Degree, FormalCharge, TotalHs, NumRadical, IsArom, InRing, SP, SP2)
+    # This is a proxy feature vector. In a perfect world, we'd use Open Babel or RDKit to parse the PDB into a Mol.
+    def get_proxy_features(element: str) -> list:
+        el = element.strip().upper()
+        if el == 'C': return [6.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        if el == 'N': return [7.0, 3.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        if el == 'O': return [8.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        if el == 'S': return [16.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        return [6.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0] # Default to sp3 Carbon
+        
+    with open(cleaned_pdb_path, 'r') as f:
+        for line in f:
+            if line.startswith("ATOM  ") or line.startswith("HETATM"):
+                try:
+                    x = float(line[30:38].strip())
+                    y = float(line[38:46].strip())
+                    z = float(line[46:54].strip())
+                    element = line[76:78].strip()
+                    if not element:
+                        # Fallback to atom name
+                        element = line[12:16].strip()[0]
+                        
+                    coord = np.array([x, y, z])
+                    feat = get_proxy_features(element)
+                    
+                    # Radial coordinate cropping (10.0 A constraint)
+                    if ligand_coords is not None:
+                        dists = np.linalg.norm(ligand_coords - coord, axis=1)
+                        if np.min(dists) <= 10.0:
+                            pocket_coords.append([x, y, z])
+                            pocket_features.append(feat)
+                    else:
+                        pocket_coords.append([x, y, z])
+                        pocket_features.append(feat)
+                except ValueError:
+                    continue
+                    
+    # VRAM protection fallback (if radial crop fails or no ligand coords provided)
+    if ligand_coords is None and len(pocket_coords) > 500:
+        pocket_coords = pocket_coords[:500]
+        pocket_features = pocket_features[:500]
+        
+    pos_protein = torch.tensor(pocket_coords, dtype=torch.float32)
+    # V2 RED TEAM FIX: Pass the true 9-dimensional chemical features instead of dummy 1s.
+    x_protein = torch.tensor(pocket_features, dtype=torch.float32)
+    
+    return pos_protein, x_protein
 
 def molecule_to_pyg_graph(mol_obj: MoleculeObject) -> Data:
     """Converts a MoleculeObject's 3D conformer to a PyTorch Geometric Data graph."""

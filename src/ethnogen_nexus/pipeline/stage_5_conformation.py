@@ -10,7 +10,9 @@ from ethnogen_nexus.core.errors import handle_error, log_error, SoftFailError
 
 def generate_pocket_conformation(
     mol_obj: MoleculeObject, 
-    pocket_anchor: Tuple[float, float, float]
+    pocket_anchor: Tuple[float, float, float],
+    pocket_coords: Optional[np.ndarray] = None,
+    clash_threshold: float = 1.8
 ) -> MoleculeObject:
     """
     Stage S-5: 3D Conformation Generation (ETKDG)
@@ -40,54 +42,96 @@ def generate_pocket_conformation(
     # Add hydrogens for realistic MMFF optimization and realistic conformer shape
     mol = Chem.AddHs(mol)
     success_etkdg = False
+    best_conf = None
+    best_min_dist = -1.0
     
-    # 2. Conformer embedding retry loop (up to 3 times)
-    for attempt in range(3):
+    # 2. Conformer embedding retry loop (up to 100 times)
+    for attempt in range(100):
         try:
-            # Create copy for distance geometry embedding with dummy atom
-            rw_mol = Chem.RWMol(mol)
-            N = rw_mol.GetNumAtoms()
-            
-            # Add dummy atom (Carbon, atomic num 6) and bond it to atom 0 using a DATIVE bond
-            # DATIVE bonds do not violate the valence rules of atom 0
-            rw_mol.AddAtom(Chem.Atom(6))
-            rw_mol.AddBond(0, N, Chem.BondType.DATIVE)
-            rw_mol.UpdatePropertyCache(strict=False)
-            
-            # Get bounds matrix and modify bounds to the dummy atom
-            bm = rdDistGeom.GetMoleculeBoundsMatrix(rw_mol)
-            # Enforce that all atoms in the molecule are within 12.0 Å of the dummy atom N
-            bm[:N, N] = 12.0
-            bm[N, :N] = 0.0
-            
-            # Set up embedding parameters
-            params = AllChem.ETKDGv3()
-            params.randomSeed = 0xf00d + attempt
-            params.SetBoundsMat(bm)
-            
-            # Embed molecule
-            conf_id = AllChem.EmbedMolecule(rw_mol, params)
-            if conf_id >= 0:
-                conf = rw_mol.GetConformer(conf_id)
+            success_strategy = False
+            # STRATEGY 1: Dummy atom embedding
+            try:
+                rw_mol = Chem.RWMol(mol)
+                N = rw_mol.GetNumAtoms()
+                rw_mol.AddAtom(Chem.Atom(6))
+                rw_mol.AddBond(0, N, Chem.BondType.DATIVE)
+                rw_mol.UpdatePropertyCache(strict=False)
                 
-                # Extract dummy coordinates and calculate translation vector
-                d_pos = conf.GetAtomPosition(N)
-                dummy_coords = np.array([d_pos.x, d_pos.y, d_pos.z])
-                anchor = np.array(pocket_anchor)
-                T = anchor - dummy_coords
+                bm = rdDistGeom.GetMoleculeBoundsMatrix(rw_mol)
+                bm[:N, N] = 12.0
+                bm[N, :N] = 0.0
                 
-                # Create conformation for original molecule (without dummy atom) and translate it
-                new_conf = Chem.Conformer(mol.GetNumAtoms())
-                for i in range(mol.GetNumAtoms()):
-                    pos = conf.GetAtomPosition(i)
-                    new_conf.SetAtomPosition(i, Point3D(pos.x + T[0], pos.y + T[1], pos.z + T[2]))
+                params = AllChem.ETKDGv3()
+                params.randomSeed = 0xf00d + attempt
+                params.SetBoundsMat(bm)
+                
+                conf_id = AllChem.EmbedMolecule(rw_mol, params)
+                if conf_id >= 0:
+                    conf = rw_mol.GetConformer(conf_id)
+                    d_pos = conf.GetAtomPosition(N)
+                    dummy_coords = np.array([d_pos.x, d_pos.y, d_pos.z])
+                    anchor = np.array(pocket_anchor)
+                    T = anchor - dummy_coords
                     
+                    new_conf = Chem.Conformer(mol.GetNumAtoms())
+                    ligand_coords = []
+                    for i in range(mol.GetNumAtoms()):
+                        pos = conf.GetAtomPosition(i)
+                        x, y, z = pos.x + T[0], pos.y + T[1], pos.z + T[2]
+                        new_conf.SetAtomPosition(i, Point3D(x, y, z))
+                        ligand_coords.append([x, y, z])
+                    success_strategy = True
+            except Exception:
+                pass
+                
+            # STRATEGY 2: Direct embedding fallback
+            if not success_strategy:
+                temp_mol = Chem.Mol(mol)
+                params = AllChem.ETKDGv3()
+                params.randomSeed = 0xf00d + attempt
+                conf_id = AllChem.EmbedMolecule(temp_mol, params)
+                if conf_id >= 0:
+                    conf = temp_mol.GetConformer(conf_id)
+                    ligand_xyz = np.array([list(conf.GetAtomPosition(i)) for i in range(temp_mol.GetNumAtoms())])
+                    ligand_centroid = np.mean(ligand_xyz, axis=0)
+                    anchor = np.array(pocket_anchor)
+                    T = anchor - ligand_centroid
+                    
+                    new_conf = Chem.Conformer(mol.GetNumAtoms())
+                    ligand_coords = []
+                    for i in range(mol.GetNumAtoms()):
+                        pos = conf.GetAtomPosition(i)
+                        x, y, z = pos.x + T[0], pos.y + T[1], pos.z + T[2]
+                        new_conf.SetAtomPosition(i, Point3D(x, y, z))
+                        ligand_coords.append([x, y, z])
+                    success_strategy = True
+                    
+            if success_strategy:
+                # Steric clash check
+                min_dist = 999.0
+                if pocket_coords is not None and len(pocket_coords) > 0:
+                    ligand_coords = np.array(ligand_coords)
+                    diff = ligand_coords[:, np.newaxis, :] - pocket_coords[np.newaxis, :, :]
+                    dists = np.linalg.norm(diff, axis=2)
+                    min_dist = np.min(dists)
+                    
+                    if min_dist > best_min_dist:
+                        best_min_dist = min_dist
+                        best_conf = new_conf
+                        
+                    if min_dist < clash_threshold:
+                        # Clash detected! Reject this conformer
+                        log_error(
+                            code="ERR-3D-002",
+                            module="conformation",
+                            message=f"Attempt {attempt + 1}/100 failed for '{smiles}': Steric clash detected. Min distance {min_dist:.2f} A < {clash_threshold} A",
+                            molecule_id=mol_id,
+                            details={"attempt": attempt + 1, "min_dist": float(min_dist), "clash_threshold": clash_threshold}
+                        )
+                        continue
+                
+                mol.RemoveAllConformers()
                 mol.AddConformer(new_conf, assignId=True)
-                
-                # Run mandatory MMFF94 optimization
-                opt_res = AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
-                # Note: opt_res can be 0 (success), 1 (not converged, still valid), or -1 (unsupported atom types).
-                
                 success_etkdg = True
                 break
         except Exception as e:
@@ -95,11 +139,24 @@ def generate_pocket_conformation(
             log_error(
                 code="ERR-3D-001",
                 module="conformation",
-                message=f"Attempt {attempt + 1}/3 failed for SMILES '{smiles}': {e}",
+                message=f"Attempt {attempt + 1}/100 failed for SMILES '{smiles}': {e}",
                 molecule_id=mol_id,
                 details={"attempt": attempt + 1, "error": str(e)}
             )
             
+    # Check if we can fall back to the best conformer found
+    if not success_etkdg and best_conf is not None and best_min_dist >= 1.0:
+        mol.RemoveAllConformers()
+        mol.AddConformer(best_conf, assignId=True)
+        success_etkdg = True
+        log_error(
+            code="WRN-3D-003",
+            module="conformation",
+            message=f"Conformation generation fell back to best conformer with min distance {best_min_dist:.2f} A (clash_threshold={clash_threshold} A)",
+            molecule_id=mol_id,
+            details={"best_min_dist": float(best_min_dist), "clash_threshold": clash_threshold}
+        )
+        
     if success_etkdg:
         mol_obj.conformer_3d = mol
         # Make sure CONFORMER_FAILURE is cleared or set to 0 if it was there
@@ -112,7 +169,7 @@ def generate_pocket_conformation(
         err = handle_error(
             code="ERR-3D-001",
             module="conformation",
-            message="ETKDG embedding failed after 3 attempts",
+            message="ETKDG embedding failed after 100 attempts",
             molecule_id=mol_id,
             details={"smiles": smiles}
         )

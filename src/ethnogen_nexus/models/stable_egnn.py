@@ -64,57 +64,78 @@ class StableEGNNLayer(nn.Module):
         
         return h_out, coords_out
 
-class LocalAtomResidueAttention(nn.Module):
-    def __init__(self, hidden_dim=64, esm_dim=320, num_heads=1):
+class DistanceMaskedAttention(nn.Module):
+    """
+    V2 Architecture (Phase 3): Distance-Masked Attention.
+    Routes information from the protein pocket to the ligand strictly through physical contact points (<= 5.0A).
+    """
+    def __init__(self, hidden_dim: int, cutoff: float = 5.0):
         super().__init__()
-        self.num_heads = num_heads
-        self.head_dim = hidden_dim // num_heads
-        
-        self.q_proj = nn.Linear(hidden_dim, hidden_dim)
-        self.k_proj = nn.Linear(esm_dim, hidden_dim)
-        self.v_proj = nn.Linear(esm_dim, hidden_dim)
-        self.out_proj = nn.Linear(hidden_dim, hidden_dim)
-        
-    def forward(self, h, protein_context, batch, pocket_mask=None):
-        # Ensure protein_context is [batch_size, seq_len, esm_dim]
-        if protein_context.dim() == 1:
-            protein_context = protein_context.unsqueeze(0).unsqueeze(0)
-        elif protein_context.dim() == 2:
-            if batch.max() == 0:
-                protein_context = protein_context.unsqueeze(0) # [1, seq_len, esm_dim]
-            else:
-                protein_context = protein_context.unsqueeze(1) # [batch_size, 1, esm_dim]
+        self.cutoff = cutoff
+        self.message_mlp = nn.Sequential(
+            nn.Linear(hidden_dim * 2 + 1, hidden_dim),
+            nn.GELU(),
+            nn.Linear(hidden_dim, hidden_dim)
+        )
+        self.update_mlp = nn.Sequential(
+            nn.Linear(hidden_dim * 2, hidden_dim),
+            nn.GELU(),
+            nn.Linear(hidden_dim, hidden_dim)
+        )
+
+    def forward(self, h_lig: torch.Tensor, pos_lig: torch.Tensor, batch_lig: torch.Tensor,
+                h_prot: torch.Tensor, pos_prot: torch.Tensor, batch_prot: torch.Tensor) -> torch.Tensor:
+        if batch_lig is None:
+            batch_lig = torch.zeros(h_lig.size(0), dtype=torch.long, device=h_lig.device)
+        if batch_prot is None:
+            batch_prot = torch.zeros(h_prot.size(0), dtype=torch.long, device=h_prot.device)
             
-        K = self.k_proj(protein_context) # [batch_size, seq_len, hidden_dim]
-        V = self.v_proj(protein_context) # [batch_size, seq_len, hidden_dim]
-        Q = self.q_proj(h)               # [num_atoms, hidden_dim]
+        h_lig_out = h_lig.clone()
+        unique_batches = torch.unique(batch_lig)
         
-        # Batch index maps each atom's query to its corresponding protein sequence
-        K_atom = K[batch] # [num_atoms, seq_len, hidden_dim]
-        V_atom = V[batch] # [num_atoms, seq_len, hidden_dim]
-        
-        Q_atom = Q.unsqueeze(1) # [num_atoms, 1, hidden_dim]
-        
-        scores = torch.bmm(Q_atom, K_atom.transpose(1, 2)) / (self.head_dim ** 0.5)
-        
-        if pocket_mask is not None:
-            if pocket_mask.dim() == 1:
-                pocket_mask = pocket_mask.unsqueeze(0)
-            mask_atom = pocket_mask[batch].unsqueeze(1) # [num_atoms, 1, seq_len]
-            scores = scores.masked_fill(~mask_atom, -1e9)
+        for b in unique_batches:
+            lig_mask = batch_lig == b
+            prot_mask = batch_prot == b
             
-        attn_weights = torch.softmax(scores, dim=-1)
-        
-        context = torch.bmm(attn_weights, V_atom).squeeze(1) # [num_atoms, hidden_dim]
-        out = self.out_proj(context)
-        
-        return h + out
+            l_pos = pos_lig[lig_mask]
+            p_pos = pos_prot[prot_mask]
+            l_h = h_lig[lig_mask]
+            p_h = h_prot[prot_mask]
+            
+            if len(p_pos) == 0 or len(l_pos) == 0:
+                continue
+                
+            # Calculate physical pairwise distances [N_lig, N_prot]
+            dist_sq = torch.sum((l_pos.unsqueeze(1) - p_pos.unsqueeze(0)) ** 2, dim=-1)
+            dist = torch.sqrt(dist_sq + 1e-8)
+            
+            # Enforce distance mask (e.g., 5.0 Angstroms)
+            mask = dist <= self.cutoff
+            row, col = torch.where(mask)
+            
+            if len(row) > 0:
+                l_h_edges = l_h[row]
+                p_h_edges = p_h[col]
+                d_edges = dist[row, col].unsqueeze(-1)
+                
+                # Compute physical contact messages
+                messages = self.message_mlp(torch.cat([l_h_edges, p_h_edges, d_edges], dim=-1))
+                
+                # Aggregate messages to ligand atoms
+                aggr_messages = torch.zeros_like(l_h)
+                aggr_messages.index_add_(0, row, messages)
+                
+                # Update ligand features based on pocket contact
+                node_input = torch.cat([l_h, aggr_messages], dim=-1)
+                h_lig_out[lig_mask] = l_h + self.update_mlp(node_input)
+                
+        return h_lig_out
 
 class StableEGNN(nn.Module):
     """
     Stabilized EGNN with Gated Modality Fusion and Auxiliary Chemical Predictor.
     """
-    def __init__(self, node_dim: int = 9, hidden_dim: int = 64, protein_dim: int = 320, num_layers: int = 3, fusion_mode: str = "additive"):
+    def __init__(self, node_dim: int = 9, hidden_dim: int = 64, protein_dim: int = 320, num_layers: int = 3, fusion_mode: str = "distance_masked"):
         super().__init__()
         self.node_dim = node_dim
         self.hidden_dim = hidden_dim
@@ -129,8 +150,8 @@ class StableEGNN(nn.Module):
             StableEGNNLayer(hidden_dim, hidden_dim) for _ in range(num_layers)
         ])
         
-        # Protein projector
-        self.protein_projector = nn.Linear(protein_dim, hidden_dim)
+        # V2: Encoder for protein 3D node features (now matching ligand node_dim)
+        self.protein_node_encoder = nn.Linear(node_dim, hidden_dim)
         
         # Auxiliary Head (predicts 5 molecular properties: MW, LogP, TPSA, RotBonds, Rings)
         self.aux_head = nn.Sequential(
@@ -139,17 +160,11 @@ class StableEGNN(nn.Module):
             nn.Linear(hidden_dim, 5)
         )
         
-        # Gated Modality Fusion
-        self.fusion_gate = nn.Sequential(
-            nn.Linear(hidden_dim * 2, hidden_dim),
-            nn.GELU(),
-            nn.Linear(hidden_dim, 1),
-            nn.Sigmoid()
-        )
-        
-        # Local Atom-Residue Cross-Attention
-        if self.fusion_mode == "cross_attention":
-            self.cross_attn = LocalAtomResidueAttention(hidden_dim=hidden_dim, esm_dim=protein_dim)
+        # Distance-Masked Attention (Replaces the broken fusion gate)
+        if self.fusion_mode == "distance_masked":
+            self.cross_attn = DistanceMaskedAttention(hidden_dim=hidden_dim, cutoff=5.0)
+        else:
+            raise ValueError("V1 fusion modes are deprecated. Use 'distance_masked'.")
         
         # Final prediction head
         self.affinity_head = nn.Sequential(
@@ -160,58 +175,39 @@ class StableEGNN(nn.Module):
             nn.Linear(hidden_dim // 2, 1)
         )
 
-    def forward(self, x: torch.Tensor, pos: torch.Tensor, edge_index: torch.Tensor, protein_context: torch.Tensor, batch: torch.Tensor = None, pocket_mask: torch.Tensor = None) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, x: torch.Tensor, pos: torch.Tensor, edge_index: torch.Tensor, 
+                x_protein: torch.Tensor, pos_protein: torch.Tensor, 
+                batch: torch.Tensor = None, protein_batch: torch.Tensor = None) -> tuple[torch.Tensor, torch.Tensor]:
         """
-        Forward pass.
-        Returns:
-            affinity: [batch_size] predicted affinity
-            aux_properties: [batch_size, 5] predicted molecular properties for auxiliary loss
+        V2 Forward pass taking TRUE 3D modalities for both ligand and protein pocket.
         """
-        h = self.node_encoder(x)
-        coords = pos.clone()
+        h_lig = self.node_encoder(x)
+        coords_lig = pos.clone()
         
-        # GNN propagation
+        # 1. Ligand Intramolecular GNN propagation
         for layer in self.layers:
-            h, coords = layer(h, coords, edge_index)
+            h_lig, coords_lig = layer(h_lig, coords_lig, edge_index)
             
         if batch is None:
-            batch = torch.zeros(h.size(0), dtype=torch.long, device=h.device)
+            batch = torch.zeros(h_lig.size(0), dtype=torch.long, device=h_lig.device)
             
-        if self.fusion_mode == "cross_attention":
-            h_inter = self.cross_attn(h, protein_context, batch, pocket_mask)
-            fused = global_mean_pool(h_inter, batch)
+        if protein_batch is None:
+            protein_batch = torch.zeros(x_protein.size(0), dtype=torch.long, device=x_protein.device)
             
-            # Predict auxiliary properties from pooled ligand features
-            ligand_rep = global_mean_pool(h, batch)
-            aux_props = self.aux_head(ligand_rep)
+        # 2. Encode Protein Pocket Point Cloud
+        h_prot = self.protein_node_encoder(x_protein)
+        
+        # 3. Intermolecular Physics: Distance-Masked Attention (Ligand <-> Pocket)
+        if self.fusion_mode == "distance_masked":
+            h_lig = self.cross_attn(h_lig, coords_lig, batch, h_prot, pos_protein, protein_batch)
         else:
-            # Global pooling
-            ligand_rep = global_mean_pool(h, batch) # [batch_size, hidden_dim]
+            raise ValueError("V1 fusion modes are deprecated.")
             
-            # Pool protein sequence representation robustly
-            if len(protein_context.shape) == 2:
-                if protein_context.size(0) == ligand_rep.size(0):
-                    protein_rep = protein_context
-                else:
-                    protein_rep = protein_context.mean(dim=0, keepdim=True)
-            elif len(protein_context.shape) == 3:
-                protein_rep = protein_context.mean(dim=1)
-            elif len(protein_context.shape) == 1:
-                protein_rep = protein_context.unsqueeze(0)
-            else:
-                protein_rep = protein_context
-                
-            protein_proj = torch.nn.functional.gelu(self.protein_projector(protein_rep)) # [batch_size, hidden_dim]
-            aux_props = self.aux_head(ligand_rep)
-            
-            if self.fusion_mode == "gated":
-                fusion_input = torch.cat([ligand_rep, protein_proj], dim=-1)
-                gate = self.fusion_gate(fusion_input)
-                fused = gate * ligand_rep + (1 - gate) * protein_proj
-            else:
-                fused = ligand_rep + protein_proj
-            
-        # Predict affinity
-        affinity = self.affinity_head(fused).squeeze(-1)
+        # 4. Global pooling of physically-aware ligand representation
+        ligand_rep = global_mean_pool(h_lig, batch) # [batch_size, hidden_dim]
+        
+        # 5. Predictions
+        aux_props = self.aux_head(ligand_rep)
+        affinity = self.affinity_head(ligand_rep).squeeze(-1)
         
         return affinity, aux_props

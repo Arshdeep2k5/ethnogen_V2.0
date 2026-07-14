@@ -1,0 +1,181 @@
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	deleted:    MASTER_PROJECT_DOSSIER.md
+	deleted:    UI_BUG_REPORT.md
+	deleted:    data audit results.md
+	deleted:    docs/EthnoGen_Nexus_SRS_v2_1.md
+	deleted:    docs/PROJECT_ARCHITECTURE.md
+	deleted:    executive_report.md
+	deleted:    experiments/exp01_stable_baseline/conclusions.md
+	deleted:    experiments/exp02_scaffold_split/conclusions.md
+	deleted:    experiments/exp03_protein_split/conclusions.md
+	deleted:    experiments/exp04_double_holdout/conclusions.md
+	deleted:    experiments/exp05_cross_attention/conclusions.md
+	deleted:    experiments/exp06_mutagenesis/conclusions.md
+	deleted:    experiments/exp07_interpretability/conclusions.md
+	modified:   experiments/runner.py
+	deleted:    final_report.md
+	deleted:    forensic_appendix.md
+	deleted:    hackathon/01_Executive_Summary.md
+	deleted:    hackathon/02_Project_Overview.md
+	deleted:    hackathon/03_Technical_Report.md
+	deleted:    hackathon/04_Project_Brochure.md
+	deleted:    hackathon/05_Project_Fact_Sheet.md
+	deleted:    hackathon/06_Funding_Request.md
+	deleted:    hackathon/07_Technical_Achievements.md
+	deleted:    hackathon/08_Research_Contributions.md
+	deleted:    hackathon/09_Appendix.md
+	deleted:    hackathon/plots/attention_heatmap.png
+	deleted:    hackathon/plots/loss_curves.png
+	deleted:    hackathon/plots/mutation_deltas_hist.png
+	modified:   results/data_dumps/StableEGNN_Additive_training_history.csv
+	modified:   results/data_dumps/StableEGNN_CrossAttention_training_history.csv
+	modified:   results/data_dumps/ablation_study_validity.csv
+	modified:   results/data_dumps/alanine_scan_raw_values.csv
+	modified:   results/data_dumps/attention_kl_divergence.csv
+	modified:   results/data_dumps/bottom_20_mutations.csv
+	modified:   results/data_dumps/checkpoint_weight_differences.csv
+	modified:   results/data_dumps/ten_negative_controls.csv
+	modified:   results/data_dumps/top_20_mutations.csv
+	modified:   results/plots/mutation_deltas_hist.png
+	modified:   src/ethnogen_nexus/models/stable_egnn.py
+	modified:   src/ethnogen_nexus/pipeline/stage_5_conformation.py
+	modified:   src/ethnogen_nexus/pipeline/stage_6_affinity.py
+	modified:   src/ethnogen_nexus/routing/synthesis.py
+	modified:   src/ethnogen_nexus/run_discovery.py
+	modified:   src/ethnogen_nexus/synergy/engine.py
+	deleted:    technical_report.md
+	deleted:    validation/biology/create_expanded_benchmark.py
+	deleted:    validation/biology/validate_external.py
+	deleted:    validation/chatgpt.md
+	deleted:    validation/check_db.py
+	deleted:    validation/configs/check_distributions.py
+	deleted:    validation/configs/validation_config.json
+	deleted:    validation/datasets/biological_benchmark.json
+	deleted:    validation/deep_audit_results.md
+	deleted:    validation/egnn/append_diagnostics.py
+	deleted:    validation/egnn/append_limitations.py
+	deleted:    validation/egnn/calculate_conformal_uncertainty.py
+	deleted:    validation/egnn/error_analysis.py
+	deleted:    validation/egnn/evaluate_all_metrics.py
+	deleted:    validation/egnn/evaluate_egnn.py
+	deleted:    validation/egnn/evaluate_folds.py
+	deleted:    validation/egnn/forensic_deep_audit.py
+	deleted:    validation/egnn/generate_error_analysis.py
+	deleted:    validation/egnn/run_data_centric_audit.py
+	deleted:    validation/egnn/run_forensic_audit.py
+	deleted:    validation/egnn/run_forensic_experiments.py
+	deleted:    validation/egnn/run_forensic_phase2.py
+	deleted:    validation/egnn/run_forensic_phase3.py
+	deleted:    validation/egnn/run_forensic_phase4.py
+	deleted:    validation/egnn/run_interventions.py
+	deleted:    validation/egnn/run_training_dynamics.py
+	deleted:    validation/egnn/test_gnn_lr.py
+	deleted:    validation/egnn/test_gnn_properties.py
+	deleted:    validation/egnn/test_gnn_residual.py
+	deleted:    validation/egnn/trace_training_loss.py
+	deleted:    validation/egnn/train_stable.py
+	deleted:    validation/egnn/train_stable_joint.py
+	deleted:    validation/egnn/train_stable_on_val.py
+	deleted:    validation/engineering/analyse_gate_contributions.py
+	deleted:    validation/engineering/evaluate_ablations.py
+	deleted:    validation/engineering/generate_threshold_sweep.py
+	deleted:    validation/engineering/profile_runtime.py
+	deleted:    validation/engineering/scale_funnel_benchmark.py
+	deleted:    validation/engineering/validate_funnel.py
+	deleted:    validation/figures/calibration_plots.png
+	deleted:    validation/figures/cost_comparison.png
+	deleted:    validation/figures/family_performance.png
+	deleted:    validation/figures/gate_contribution_waterfall.png
+	deleted:    validation/figures/latency_breakdown.png
+	deleted:    validation/figures/residual_histogram.png
+	deleted:    validation/figures/runtime_scaling.png
+	deleted:    validation/figures/threshold_sweep.png
+	deleted:    validation/forensic_audit_report.md
+	deleted:    validation/generate_plots.py
+	deleted:    validation/intervention_log.md
+	deleted:    validation/pipeline/benchmark_pipeline.py
+	deleted:    validation/pipeline/validate_decision_quality.py
+	deleted:    validation/report_generator.py
+	deleted:    validation/reproducibility/evaluate_robustness.py
+	deleted:    validation/reproducibility/robustness_tests.py
+	deleted:    validation/reproducibility/run_cost_analysis.py
+	deleted:    validation/reproducibility/run_statistics.py
+	deleted:    validation/reproducibility/test_reproducibility.py
+	deleted:    validation/results.md
+	deleted:    validation/run_forensic_phase3.py
+	deleted:    validation/scan_failures.py
+	deleted:    validation/tables/ablation_study.csv
+	deleted:    validation/tables/biological_validation.csv
+	deleted:    validation/tables/biological_validation_by_family.csv
+	deleted:    validation/tables/calibration_robustness.csv
+	deleted:    validation/tables/comprehensive_threshold_sweep.csv
+	deleted:    validation/tables/conformal_uncertainty.csv
+	deleted:    validation/tables/cost_analysis.csv
+	deleted:    validation/tables/database_forensics.csv
+	deleted:    validation/tables/decision_quality.csv
+	deleted:    validation/tables/egnn_comprehensive_metrics.csv
+	deleted:    validation/tables/egnn_evaluation.csv
+	deleted:    validation/tables/error_analysis.csv
+	deleted:    validation/tables/fold_by_fold_metrics.csv
+	deleted:    validation/tables/forensic_ablation_results.csv
+	deleted:    validation/tables/funnel_attrition.csv
+	deleted:    validation/tables/gate_contributions.csv
+	deleted:    validation/tables/per_stage_runtime.csv
+	deleted:    validation/tables/pipeline_benchmark.csv
+	deleted:    validation/tables/prediction_errors.csv
+	deleted:    validation/tables/reproducibility_summary.csv
+	deleted:    validation/tables/residual_histogram_bins.csv
+	deleted:    validation/tables/residual_scatter_data.csv
+	deleted:    validation/tables/robustness_analysis.csv
+	deleted:    validation/tables/scalability_metrics.csv
+	deleted:    validation/tables/sensitivity_sweep.csv
+	deleted:    validation/tables/statistical_significance.csv
+	deleted:    validation/validation_report.md
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	CHANGELOG.md
+	DOCUMENT_MAP.md
+	INDEX.md
+	PHASE_2_COMPLETION_REPORT.md
+	PRE_FIX_SNAPSHOT_STATUS.md
+	TIMELINE.md
+	cross_reference_report.md
+	data/
+	docs/architecture/
+	docs/archive/
+	docs/audits/
+	docs/experiments/
+	docs/hackathon/
+	docs/history/
+	docs/references/
+	docs/srs/
+	docs/validation/
+	ethnogen_tree_after_phase2.txt
+	ethnogen_tree_verify_20261407.txt
+	experiments/PDBbind_DoubleHeldOut_V2/
+	experiments/extract_pdbbind_smiles.py
+	experiments/pdbbind_loader.py
+	full_inventory.csv
+	full_tree.txt
+	full_tree_20260714.txt
+	git_status.txt
+	imports.txt
+	post_fix_validation/
+	pre_fix_snapshot/
+	project_audit.md
+	results/data_dumps/stable_egnn_v2_training_history.csv
+	results/plots/loss_curves_v2_trained.png
+	scratch_db_check.py
+	src/ethnogen_nexus/batch_screen.py
+	src/ethnogen_nexus/synergy/train_synergy.py
+	src/ethnogen_nexus/training/
+	temp_count_files.ps1
+	tests/
+
+no changes added to commit (use "git add" and/or "git commit -a")

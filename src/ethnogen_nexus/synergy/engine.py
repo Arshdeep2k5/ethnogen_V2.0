@@ -48,18 +48,35 @@ class SynergyEngine:
         # Extract features (Morgan FP, radius=2, 2048-bits)
         fp = AllChem.GetMorganFingerprintAsBitVect(mol, 2, nBits=2048)
         
-        # Simulated XGBoost model prediction
-        # Adjuvants containing phenolics or piperidine cores hit this strongly
-        has_phenolic = mol.HasSubstructMatch(Chem.MolFromSmarts("Oc1ccccc1"))
-        has_piperidine = mol.HasSubstructMatch(Chem.MolFromSmarts("C1CCNCC1"))
+        # Load and run the true RF model
+        import os
+        import joblib
+        import numpy as np
         
-        prob = 0.30
-        if has_phenolic:
-            prob += 0.35
-        if has_piperidine:
-            prob += 0.40
+        cache_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../models_cache"))
+        model_path = os.path.join(cache_dir, "rf_synergy.joblib")
+        
+        if not os.path.exists(model_path):
+            # Fallback for dynamic retraining if missing
+            from ethnogen_nexus.synergy.train_synergy import train_synergy_rf
+            db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../drugbank.db"))
+            print("[SYNERGY] RandomForest model missing. Training on-the-fly...")
+            train_synergy_rf(db_path, cache_dir)
             
-        return min(1.0, max(0.0, prob))
+        try:
+            model = joblib.load(model_path)
+            
+            # Format FP to numpy array
+            arr = np.zeros((2048,), dtype=np.int8)
+            from rdkit.DataStructs import ConvertToNumpyArray
+            ConvertToNumpyArray(fp, arr)
+            
+            # Predict probability of being a clearance inhibitor
+            prob = float(model.predict_proba([arr])[0][1])
+            return prob
+        except Exception as e:
+            log_error("ERR-SYN-002", "synergy.engine", f"Failed to run XGBoost: {e}")
+            return 0.1 # Safe fallback
         
     def entourage_filter(self, cyp3a4_clearance: bool, pgp_clearance: bool, glucuronidation_clearance: bool) -> List[str]:
         """

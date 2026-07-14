@@ -1,0 +1,2 @@
+Comparison,T_Statistic,T_PValue,Wilcoxon_Statistic,Wilcoxon_PValue,Bootstrap_CI_Lower,Bootstrap_CI_Upper,Cohens_d
+EGNN (Calibrated) vs Morgan Ridge,-4.865413227201763,1.2745862083854036e-06,419394.0,0.0007180059772357571,-0.11501251076333559,-0.051203809563548495,-0.17869848356518436
