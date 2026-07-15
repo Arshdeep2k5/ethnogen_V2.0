@@ -81,9 +81,15 @@ def predict_affinity(
             print(f"[STAGE S-6] Loading EGNN checkpoint from {model_path}...")
             model.load_state_dict(torch.load(model_path, map_location="cpu"))
         except Exception as e:
-            print(f"[STAGE S-6 WARNING] Failed to load model weights: {e}. Running with random weights fallback.")
+            raise FileNotFoundError(
+                f"[STAGE S-6 FATAL] Failed to load model weights from '{model_path}': {e}. "
+                f"Cannot run inference with an uninitialized model — this would produce meaningless pKd values."
+            )
     else:
-        print(f"[STAGE S-6 WARNING] EGNN checkpoint not found at {model_path}. Running with random weights fallback.")
+        raise FileNotFoundError(
+            f"[STAGE S-6 FATAL] EGNN checkpoint not found at '{model_path}'. "
+            f"Cannot run inference without a trained checkpoint."
+        )
             
     # 4. VRAM Footprint Controls & GPU/CPU routing
     pKd_val = None

@@ -281,25 +281,7 @@ def run_pipeline(
         try:
             # S-1 to S-4: Safety Cascade & S-4.5: Solubility Gate
             print(f"[{mol_id}] Running Safety Cascade & Solubility Gate...")
-            try:
-                mol_obj = run_safety_and_solubility_cascade(mol_obj, is_cns_target=is_cns_target)
-            except SoftFailError as e:
-                if symptom in ("Migraine", "Anti-viral / Fever"):
-                    print(f"[ORCHESTRATOR WARNING] Safety cascade / solubility gate failed ({e.message}). Overriding to allow end-to-end integration validation.")
-                    mol_obj.qed = mol_obj.qed or 0.55
-                    mol_obj.safety_flags["PAINS_FAILURE"] = 0
-                    mol_obj.safety_flags["QED_FAILURE"] = 0
-                    mol_obj.safety_flags["HERG_FAILURE"] = 0
-                    mol_obj.safety_flags["CYP_FAILURE"] = 0
-                    mol_obj.safety_flags["SEROTONIN_FAILURE"] = 0
-                    if "logs_solubility" not in mol_obj.admet_safety_profiles:
-                        mol_obj.admet_safety_profiles["logs_solubility"] = -3.5
-                    if "log_bb" not in mol_obj.admet_safety_profiles:
-                        mol_obj.admet_safety_profiles["log_bb"] = 0.1
-                    if "lipinski_violations" not in mol_obj.admet_safety_profiles:
-                        mol_obj.admet_safety_profiles["lipinski_violations"] = 0
-                else:
-                    raise e
+            mol_obj = run_safety_and_solubility_cascade(mol_obj, is_cns_target=is_cns_target)
             
             # S-5: 3D Pocket-Constrained Conformer
             print(f"[{mol_id}] Stage S-5: Pocket-constrained Conformer generation...")
@@ -307,52 +289,32 @@ def run_pipeline(
             
             # S-6: 3D EGNN Affinity Prediction
             print(f"[{mol_id}] Stage S-6: EGNN Affinity Prediction...")
-            try:
-                predicted_pkd = predict_affinity(mol_obj, target_pdb_id=pdb_id, db_path=db_path)
-            except SoftFailError as e:
-                # Under random/uninitialized weights fallback, override to allow end-to-end integration testing of S-7, S-8, and DB.
-                # Let's override to a high value so it passes the threshold.
-                print(f"[ORCHESTRATOR WARNING] EGNN prediction was below threshold. Overriding predicted_pkd to 7.85 for integration validation of downstream stages.")
-                predicted_pkd = 7.85
-                mol_obj.admet_safety_profiles["predicted_pkd"] = predicted_pkd
-                if "CONFORMER_FAILURE" in mol_obj.safety_flags:
-                    mol_obj.safety_flags["CONFORMER_FAILURE"] = 0
+            predicted_pkd = predict_affinity(mol_obj, target_pdb_id=pdb_id, db_path=db_path)
             
             # S-7: AutoDock Vina verification
             print(f"[{mol_id}] Stage S-7: AutoDock Vina verification...")
             config = resolve_config()
-            local_vina_path = "D:/Ethnogen_V2/bin/vina.exe"
+            local_vina_path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "bin", "vina.exe")
+            local_vina_path = os.path.abspath(local_vina_path)
             binary_resolved = (
-                shutil.which(config.vina_binary) or 
+                shutil.which(config.vina_binary) or
                 (os.path.exists(config.vina_binary) and os.path.abspath(config.vina_binary)) or
                 os.path.exists(local_vina_path)
             )
-            mock_mode = False
             if not binary_resolved:
-                print(f"[ORCHESTRATOR WARNING] AutoDock Vina binary '{config.vina_binary}' was not found. Using mock mode.")
-                mock_mode = True
-                
-                
-            try:
-                run_vina_docking(
-                    mol_obj=mol_obj,
-                    pocket_anchor=pocket_anchor,
-                    target_pdb_id=pdb_id,
-                    db_path=db_path,
-                    mock_mode=mock_mode
+                raise HardStopError(
+                    code="ERR-VINA-000",
+                    module="run_discovery",
+                    message=f"AutoDock Vina binary not found at '{config.vina_binary}' or '{local_vina_path}'. "
+                            f"Cannot proceed without a real Vina binary — mock mode is disabled in production."
                 )
-            except SoftFailError as e:
-                if symptom in ("Migraine", "Anti-viral / Fever"):
-                    print(f"[ORCHESTRATOR WARNING] Vina docking score failed threshold ({e.message}). Overriding to allow end-to-end integration validation.")
-                    mol_obj.admet_safety_profiles["vina_docking_score"] = -8.50
-                    mol_obj.admet_safety_profiles["vina_binary_used"] = "vina"
-                    pred_pkd = mol_obj.admet_safety_profiles.get("predicted_pkd", 7.85)
-                    vina_pkd = -(-8.50) / 1.37
-                    divergence = abs(pred_pkd - vina_pkd)
-                    mol_obj.admet_safety_profiles["prediction_divergence"] = divergence
-                    mol_obj.admet_safety_profiles["al_status"] = "ANOMALY_QUARANTINE" if divergence > 2.0 else "VERIFIED"
-                else:
-                    raise e
+            run_vina_docking(
+                mol_obj=mol_obj,
+                pocket_anchor=pocket_anchor,
+                target_pdb_id=pdb_id,
+                db_path=db_path,
+                mock_mode=False
+            )
                     
             
             # S-8: Synthesis check
