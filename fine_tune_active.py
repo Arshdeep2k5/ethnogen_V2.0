@@ -94,7 +94,7 @@ def main():
     # Load Model
     model = StableEGNN(node_dim=9, hidden_dim=64, protein_dim=320, num_layers=3, fusion_mode="distance_masked")
     initial_model_path = str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
-    model_path = str(MODELS_CACHE_DIR / "affinity_gnn_trained.pt")
+    model_path = str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
     if os.path.exists(initial_model_path):
         model.load_state_dict(torch.load(initial_model_path, map_location=device))
     elif os.path.exists(model_path):
