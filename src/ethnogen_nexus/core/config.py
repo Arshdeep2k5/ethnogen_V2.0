@@ -39,6 +39,32 @@ MODELS_CACHE_DIR = BASE_DIR / "models_cache"
 CLEANED_TARGETS_DIR = BASE_DIR / "cleaned_targets"
 EMBEDDINGS_CACHE_DIR = BASE_DIR / "embeddings_cache"
 
+# Target directories
+TARGETS_SCREENING_DIR = BASE_DIR / "targets" / "screening"
+TARGETS_ALPHAFOLD_DIR = BASE_DIR / "targets" / "alphafold"
+
+def resolve_target_pdb(pdb_name: str) -> str:
+    """
+    Resolves target PDB path by searching workspace root, screening targets,
+    and AlphaFold structure directories.
+    """
+    p = Path(pdb_name)
+    if p.is_absolute() and p.exists():
+        return str(p)
+        
+    # Check screening targets
+    p_screen = TARGETS_SCREENING_DIR / pdb_name
+    if p_screen.exists():
+        return str(p_screen)
+        
+    # Check AlphaFold targets
+    p_af = TARGETS_ALPHAFOLD_DIR / pdb_name
+    if p_af.exists():
+        return str(p_af)
+        
+    # Fallback to root level
+    return str(BASE_DIR / pdb_name)
+
 # Seed Libraries paths
 AYUR_SEEDS_PATH = BASE_DIR / "ayur_phytochemical_inventory.json"
 COCONUT_SEEDS_PATH = BASE_DIR / "src" / "ethnogen_nexus" / "data" / "coconut_phytochemical_inventory.json"

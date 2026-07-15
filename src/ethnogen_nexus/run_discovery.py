@@ -501,11 +501,12 @@ if __name__ == "__main__":
     
     # Curcumin SMILES targeting SARS-CoV-2 main protease 6LU7.pdb
     curcumin_smiles = 'COC1=C(C=CC(=C1)/C=C/C(=O)CC(=O)/C=C/C2=CC(=C(C=C2)O)OC)O'
-    target_pdb_path = "6LU7.pdb"
+    from ethnogen_nexus.core.config import resolve_target_pdb
+    target_pdb_path = resolve_target_pdb("6LU7.pdb")
     symptom_context = "Anti-viral / Fever"
     
     if not os.path.exists(target_pdb_path):
-        print(f"[FATAL] Testing target file {target_pdb_path} not found in workspace root.")
+        print(f"[FATAL] Testing target file {target_pdb_path} not found.")
         sys.exit(1)
         
     try:

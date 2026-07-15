@@ -9,15 +9,17 @@ from ethnogen_nexus.database.connection import start_write_worker
 WORKSPACE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(WORKSPACE, "drugbank.db")
 
+from ethnogen_nexus.core.config import resolve_target_pdb
+
 targets = [
-    ("6LU7", os.path.join(WORKSPACE, "6LU7.pdb")),
-    ("5KIR", os.path.join(WORKSPACE, "5KIR.pdb")),
-    ("1HSG", os.path.join(WORKSPACE, "1hsg.pdb")),
-    ("4EY7", os.path.join(WORKSPACE, "4EY7.pdb")),
-    ("5I6X", os.path.join(WORKSPACE, "5i6x.pdb")),
-    ("5IRZ", os.path.join(WORKSPACE, "5IRZ.pdb")),
-    ("6E3Y", os.path.join(WORKSPACE, "6E3Y.pdb")),
-    ("6X3S", os.path.join(WORKSPACE, "6X3S.pdb")),
+    ("6LU7", resolve_target_pdb("6LU7.pdb")),
+    ("5KIR", resolve_target_pdb("5KIR.pdb")),
+    ("1HSG", resolve_target_pdb("1hsg.pdb")),
+    ("4EY7", resolve_target_pdb("4EY7.pdb")),
+    ("5I6X", resolve_target_pdb("5i6x.pdb")),
+    ("5IRZ", resolve_target_pdb("5IRZ.pdb")),
+    ("6E3Y", resolve_target_pdb("6E3Y.pdb")),
+    ("6X3S", resolve_target_pdb("6X3S.pdb")),
 ]
 
 def main():

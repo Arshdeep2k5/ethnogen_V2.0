@@ -43,7 +43,7 @@ SRC_DIR   = os.path.join(WORKSPACE, "src")
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
-from ethnogen_nexus.core.config import AYUR_SEEDS_PATH, COCONUT_SEEDS_PATH, DB_PATH as CONFIG_DB_PATH
+from ethnogen_nexus.core.config import AYUR_SEEDS_PATH, COCONUT_SEEDS_PATH, DB_PATH as CONFIG_DB_PATH, resolve_target_pdb
 
 # ── Config constants ──────────────────────────────────────────────────────────
 # Variables resolved via argparse later
@@ -843,8 +843,8 @@ def main() -> int:
     PKD_THRESHOLD = args.pkd_threshold
     VINA_THRESHOLD = args.vina_threshold
 
-    TARGET_PDB_PATH = os.path.join(WORKSPACE, args.target)
-    TARGET_PDB_ID = args.target.split(".")[0]
+    TARGET_PDB_PATH = resolve_target_pdb(args.target)
+    TARGET_PDB_ID = os.path.basename(args.target).split(".")[0]
     TARGET_NAME = TARGET_PDB_ID
 
     if args.library == "ayur":
@@ -863,7 +863,7 @@ def main() -> int:
 
     # Guard rails
     if not os.path.exists(TARGET_PDB_PATH):
-        print(f"{_RED}[FATAL] 6LU7.pdb not found at {TARGET_PDB_PATH}{_RESET}", file=sys.stderr)
+        print(f"{_RED}[FATAL] Target PDB not found at {TARGET_PDB_PATH}{_RESET}", file=sys.stderr)
         return 1
     if not os.path.exists(SEED_INVENTORY):
         print(f"{_RED}[FATAL] Seed inventory not found at {SEED_INVENTORY}{_RESET}", file=sys.stderr)

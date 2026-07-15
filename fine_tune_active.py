@@ -41,12 +41,13 @@ def main():
     
     # Dynamic target information mapping (caching to avoid duplicate DB/file operations)
     target_cache = {}
+    from ethnogen_nexus.core.config import resolve_target_pdb
     def get_target_info(pdb_id: str):
         pdb_id = pdb_id.strip().upper()
         if pdb_id not in target_cache:
-            pdb_path = f"{pdb_id}.pdb"
+            pdb_path = resolve_target_pdb(f"{pdb_id}.pdb")
             if not os.path.exists(pdb_path):
-                pdb_path = f"{pdb_id.lower()}.pdb"
+                pdb_path = resolve_target_pdb(f"{pdb_id.lower()}.pdb")
             
             # Ingest to ensure chain isolation and cache database record creation
             t_info = ingestor.ingest_target(pdb_id=pdb_id, pdb_path=pdb_path)
