@@ -23,6 +23,7 @@ ENV/
 *.db-journal
 *.db-wal
 *.db-shm
+drugbank_backup_*.db
 pubchem_cache.json
 error_log.jsonl
 
