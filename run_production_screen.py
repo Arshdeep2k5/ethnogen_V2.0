@@ -500,7 +500,7 @@ def screen_candidates(
                 mol_obj,
                 target_pdb_id=TARGET_PDB_ID,
                 db_path=DB_PATH,
-                model_path=os.path.join(MODELS_CACHE, "affinity_gnn_trained.pt"),
+                model_path=os.path.join(MODELS_CACHE, "stable_egnn_v2.pt"),
                 threshold=PKD_THRESHOLD,
             )
         except SoftFailError as e:
