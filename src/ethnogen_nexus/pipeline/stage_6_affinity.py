@@ -12,6 +12,11 @@ from ethnogen_nexus.database.connection import get_connection
 from ethnogen_nexus.models.stable_egnn import StableEGNN
 from ethnogen_nexus.models.classifiers import get_atom_features
 
+# Module-level cache: keyed by (model_path, device_str) → loaded StableEGNN
+# Ensures the 518 KB checkpoint is loaded from disk exactly once per process,
+# regardless of how many molecules are screened.
+_MODEL_CACHE: dict = {}
+
 def predict_affinity(
     mol_obj: MoleculeObject,
     target_pdb_id: str,
@@ -65,31 +70,33 @@ def predict_affinity(
         )
         raise err
 
-    # 3. Load or initialize model
+    # 3. Load or initialize model (cached per process — loads from disk once only)
     config = resolve_config()
     device = torch.device("cuda" if torch.cuda.is_available() and config.torch_device == "cuda" else "cpu")
-    
-    # Initialize StableEGNN model
-    model = StableEGNN(node_dim=9, hidden_dim=64, protein_dim=320, num_layers=3, fusion_mode="distance_masked")
-    
+
     from ethnogen_nexus.core.config import MODELS_CACHE_DIR
     if model_path is None:
         model_path = str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
-    
-    if os.path.exists(model_path):
+
+    cache_key = (os.path.abspath(model_path), str(device))
+    if cache_key not in _MODEL_CACHE:
+        if not os.path.exists(model_path):
+            raise FileNotFoundError(
+                f"[STAGE S-6 FATAL] EGNN checkpoint not found at '{model_path}'. "
+                f"Cannot run inference without a trained checkpoint."
+            )
         try:
-            print(f"[STAGE S-6] Loading EGNN checkpoint from {model_path}...")
-            model.load_state_dict(torch.load(model_path, map_location="cpu"))
+            print(f"[STAGE S-6] Loading EGNN checkpoint from {model_path} (first call — cached for this process)...")
+            m = StableEGNN(node_dim=9, hidden_dim=64, protein_dim=320, num_layers=3, fusion_mode="distance_masked")
+            m.load_state_dict(torch.load(model_path, map_location="cpu"))
+            m.to(device).eval()
+            _MODEL_CACHE[cache_key] = m
         except Exception as e:
             raise FileNotFoundError(
                 f"[STAGE S-6 FATAL] Failed to load model weights from '{model_path}': {e}. "
                 f"Cannot run inference with an uninitialized model — this would produce meaningless pKd values."
             )
-    else:
-        raise FileNotFoundError(
-            f"[STAGE S-6 FATAL] EGNN checkpoint not found at '{model_path}'. "
-            f"Cannot run inference without a trained checkpoint."
-        )
+    model = _MODEL_CACHE[cache_key]
             
     # 4. VRAM Footprint Controls & GPU/CPU routing
     pKd_val = None
