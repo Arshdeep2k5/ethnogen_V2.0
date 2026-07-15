@@ -64,3 +64,9 @@ scratch/
 .antigravitycli/
 .env
 
+# Local audit & session tracking artifacts (agent-generated, not for VCS)
+project_audit.md
+full_tree.txt
+tracked_files.txt
+imports.txt
+
