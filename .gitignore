@@ -71,3 +71,12 @@ full_tree.txt
 tracked_files.txt
 imports.txt
 
+
+# Ignore massive data folders
+data/
+pre_fix_snapshot/
+
+# Exclude massive blobs
+data/
+pre_fix_snapshot/
+pre_fix_snapshot.zip
