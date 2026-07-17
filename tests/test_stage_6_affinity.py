@@ -21,8 +21,10 @@ def test_stage_6_forward_pass():
     edge_index = torch.randint(0, num_atoms, (2, 14))
     
     # Mock Protein Pocket (Point Cloud)
+    # NOTE: StableEGNN uses 9-dim hand-crafted proxy atom features for the pocket,
+    # NOT 320-dim ESM-2 embeddings. The protein_node_encoder is Linear(node_dim=9, hidden_dim).
     num_residues = 30
-    x_protein = torch.randn((num_residues, 320))
+    x_protein = torch.randn((num_residues, 9))
     pos_protein = torch.randn((num_residues, 3))
     
     with torch.no_grad():
