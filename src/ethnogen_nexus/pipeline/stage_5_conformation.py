@@ -2,7 +2,7 @@
 import numpy as np
 from typing import Tuple, Optional
 from rdkit import Chem
-from rdkit.Chem import AllChem, rdDistGeom
+from rdkit.Chem import AllChem, rdDistGeom, rdMolDescriptors
 from rdkit.Geometry import Point3D
 import concurrent.futures
 
@@ -23,7 +23,13 @@ def generate_pocket_conformation(
     Attempts embedding with ETKDGv3 using both pocket-anchor and direct strategies.
     For complex polycyclic scaffolds (common in COCONUT terpenoids), falls back to
     random-coordinate initialization which bypasses distance-geometry failures.
-    Reduces max attempts from 100 to 30 to prevent excessive runtime on un-embeddable molecules.
+    
+    Pre-screens molecules for ring/atom complexity to instantly reject un-embeddable
+    scaffolds (>8 rings or >80 heavy atoms) before spending any CPU on ETKDG.
+    Each embedding strategy has a hard 5-second timeout via ThreadPoolExecutor to
+    prevent RDKit C++ from hanging on pathological macrocycles.
+    Retries capped at 5 — with randomCoords=True, seed variation provides marginal
+    benefit beyond the first few attempts.
     """
     mol_id = mol_obj.molecule_id or "UNKNOWN"
     smiles = mol_obj.smiles
@@ -44,14 +50,33 @@ def generate_pocket_conformation(
 
     # Add hydrogens for realistic MMFF optimization and realistic conformer shape
     mol = Chem.AddHs(mol)
+
+    # 1b. Complexity pre-screen: instantly reject molecules that are almost
+    # guaranteed to fail ETKDG due to overdetermined ring-closure constraints.
+    # These are pentacyclic+ terpenoids and macrocyclic alkaloids ubiquitous in COCONUT.
+    n_rings = rdMolDescriptors.CalcNumRings(mol)
+    n_heavy = mol.GetNumHeavyAtoms() if hasattr(mol, 'GetNumHeavyAtoms') else Chem.RemoveHs(mol).GetNumAtoms()
+    if n_rings > 8 or n_heavy > 80:
+        mol_obj.safety_flags["CONFORMER_FAILURE"] = 1
+        mol_obj.conformer_3d = None
+        err = handle_error(
+            code="ERR-3D-001",
+            module="conformation",
+            message=f"Molecule rejected pre-ETKDG: {n_rings} rings / {n_heavy} heavy atoms exceeds embeddability threshold",
+            molecule_id=mol_id,
+            details={"n_rings": n_rings, "n_heavy_atoms": n_heavy}
+        )
+        raise err
+
     success_etkdg = False
     best_conf = None
     best_min_dist = -1.0
     
-    # 2. Conformer embedding retry loop (up to 30 times)
-    # NOTE: 100 retries on complex COCONUT polycyclics is a major bottleneck.
-    # 30 attempts is sufficient to distinguish "hard but embeddable" from "fundamentally unencodable".
-    for attempt in range(30):
+    # 2. Conformer embedding retry loop (up to 5 times).
+    # With randomCoords=True the seed is the primary source of variation — 5 attempts
+    # is sufficient to distinguish "genuinely hard" from "fundamentally un-embeddable".
+    # Each call is guarded by a 5-second ThreadPoolExecutor timeout.
+    for attempt in range(5):
         try:
             success_strategy = False
             # STRATEGY 1: Dummy atom embedding

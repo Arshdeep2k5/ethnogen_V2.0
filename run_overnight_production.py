@@ -48,8 +48,8 @@ for t in targets:
         "--library", "coconut",
         "--n-seeds", "250",
         "--n-per-seed", "50",
-        "--pkd-threshold", "7.0",
-        "--vina-threshold", "-8.0"
+        "--pkd-threshold", "6.5",
+        "--vina-threshold", "-7.5"
     ]
     
     # Run the subprocess sequentially
