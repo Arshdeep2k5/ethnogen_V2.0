@@ -19,8 +19,10 @@ def generate_pocket_conformation(
     Conditions conformer sampling on a distance constraint matrix derived from the binding pocket
     bounding box (pocket_anchor ± 12Å), followed by a brief MMFF94 energy minimization.
     
-    If embedding fails after 3 attempts, flags CONFORMER_FAILURE in safety_flags, logs the
-    error via handle_error, sets conformer_3d to None, and raises SoftFailError.
+    Attempts embedding with ETKDGv3 using both pocket-anchor and direct strategies.
+    For complex polycyclic scaffolds (common in COCONUT terpenoids), falls back to
+    random-coordinate initialization which bypasses distance-geometry failures.
+    Reduces max attempts from 100 to 30 to prevent excessive runtime on un-embeddable molecules.
     """
     mol_id = mol_obj.molecule_id or "UNKNOWN"
     smiles = mol_obj.smiles
@@ -45,8 +47,10 @@ def generate_pocket_conformation(
     best_conf = None
     best_min_dist = -1.0
     
-    # 2. Conformer embedding retry loop (up to 100 times)
-    for attempt in range(100):
+    # 2. Conformer embedding retry loop (up to 30 times)
+    # NOTE: 100 retries on complex COCONUT polycyclics is a major bottleneck.
+    # 30 attempts is sufficient to distinguish "hard but embeddable" from "fundamentally unencodable".
+    for attempt in range(30):
         try:
             success_strategy = False
             # STRATEGY 1: Dummy atom embedding
@@ -63,6 +67,10 @@ def generate_pocket_conformation(
                 
                 params = AllChem.ETKDGv3()
                 params.randomSeed = 0xf00d + attempt
+                # useRandomCoords: critical for fused polycyclic terpenoids (COCONUT)
+                # where distance-geometry bounds matrix becomes overdetermined
+                params.useRandomCoords = True
+                params.useSmallRingTorsions = True
                 params.SetBoundsMat(bm)
                 
                 conf_id = AllChem.EmbedMolecule(rw_mol, params)
@@ -89,6 +97,8 @@ def generate_pocket_conformation(
                 temp_mol = Chem.Mol(mol)
                 params = AllChem.ETKDGv3()
                 params.randomSeed = 0xf00d + attempt
+                params.useRandomCoords = True
+                params.useSmallRingTorsions = True
                 conf_id = AllChem.EmbedMolecule(temp_mol, params)
                 if conf_id >= 0:
                     conf = temp_mol.GetConformer(conf_id)
@@ -105,7 +115,32 @@ def generate_pocket_conformation(
                         new_conf.SetAtomPosition(i, Point3D(x, y, z))
                         ligand_coords.append([x, y, z])
                     success_strategy = True
-                    
+
+            # STRATEGY 3: Pure random-coord embedding — last resort for polycyclic terpenoids
+            # that fail both distance-geometry strategies. Uses no bounds matrix at all.
+            if not success_strategy:
+                temp_mol = Chem.Mol(mol)
+                params = AllChem.ETKDGv3()
+                params.randomSeed = 0xf00d + attempt
+                params.useRandomCoords = True
+                params.useSmallRingTorsions = True
+                params.maxIterations = 2000
+                conf_id = AllChem.EmbedMolecule(temp_mol, params)
+                if conf_id >= 0:
+                    conf = temp_mol.GetConformer(conf_id)
+                    ligand_xyz = np.array([list(conf.GetAtomPosition(i)) for i in range(temp_mol.GetNumAtoms())])
+                    ligand_centroid = np.mean(ligand_xyz, axis=0)
+                    anchor = np.array(pocket_anchor)
+                    T = anchor - ligand_centroid
+                    new_conf = Chem.Conformer(mol.GetNumAtoms())
+                    ligand_coords = []
+                    for i in range(mol.GetNumAtoms()):
+                        pos = conf.GetAtomPosition(i)
+                        x, y, z = pos.x + T[0], pos.y + T[1], pos.z + T[2]
+                        new_conf.SetAtomPosition(i, Point3D(x, y, z))
+                        ligand_coords.append([x, y, z])
+                    success_strategy = True
+
             if success_strategy:
                 # Steric clash check
                 min_dist = 999.0
@@ -124,7 +159,7 @@ def generate_pocket_conformation(
                         log_error(
                             code="ERR-3D-002",
                             module="conformation",
-                            message=f"Attempt {attempt + 1}/100 failed for '{smiles}': Steric clash detected. Min distance {min_dist:.2f} A < {clash_threshold} A",
+                            message=f"Attempt {attempt + 1}/30 failed for '{smiles}': Steric clash detected. Min distance {min_dist:.2f} A < {clash_threshold} A",
                             molecule_id=mol_id,
                             details={"attempt": attempt + 1, "min_dist": float(min_dist), "clash_threshold": clash_threshold}
                         )
@@ -139,7 +174,7 @@ def generate_pocket_conformation(
             log_error(
                 code="ERR-3D-001",
                 module="conformation",
-                message=f"Attempt {attempt + 1}/100 failed for SMILES '{smiles}': {e}",
+                message=f"Attempt {attempt + 1}/30 failed for SMILES '{smiles}': {e}",
                 molecule_id=mol_id,
                 details={"attempt": attempt + 1, "error": str(e)}
             )
@@ -169,7 +204,7 @@ def generate_pocket_conformation(
         err = handle_error(
             code="ERR-3D-001",
             module="conformation",
-            message="ETKDG embedding failed after 100 attempts",
+            message="ETKDG embedding failed after 30 attempts (tried standard, direct, and random-coord strategies)",
             molecule_id=mol_id,
             details={"smiles": smiles}
         )
