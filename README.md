@@ -2,7 +2,7 @@
 
 > **Resource-Conscious, Closed-Loop Active Learning Pipeline for Localized De Novo Drug Discovery from Natural Product Libraries**
 
-[![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-red.svg)](https://pytorch.org/)
 [![PyTorch Geometric](https://img.shields.io/badge/PyG-2.3%2B-green.svg)](https://pyg.org/)
 [![RDKit](https://img.shields.io/badge/RDKit-2026.03-orange.svg)](https://www.rdkit.org/)
@@ -11,7 +11,9 @@
 
 EthnoGen Nexus is an on-device, multi-target virtual screening platform designed to discover safe, synthesizable, and high-affinity drug leads from traditional botanical libraries. By integrating a strict, CPU-bound ADMET safety cascade with 3D E(n)-Equivariant Graph Neural Networks (EGNN), physical molecular docking (Vina-Zn), and 3-step forward retrosynthesis, the platform systematically identifies active chemical ingredients without requiring high-performance cloud infrastructure.
 
-The platform is designed to operate seamlessly under strict hardware constraints (e.g., local 2GB VRAM GPUs) using a closed-loop active learning mechanism that automatically quarantines and trains on its own biophysical prediction errors on-device.
+All validation benchmarks and active de novo discoveries are built on a completely un-mocked and calibrated architecture. Previous results from the prototyping phase (V1) were audited, found to contain hardcoded overrides, and **officially nullified**. The current screening campaign is executing clean physical docking to generate physically grounded hits.
+
+---
 
 ## 📡 Live System Telemetry
 <!-- ETHNOGEN_TELEMETRY_START -->
@@ -65,11 +67,12 @@ Compute is treated as the scarcest resource. No molecule consumes GPU cycles unl
 [S-8: Master Chef (Hybrid Retrosynthesis Gate)]
                        │ (SUCCESS_FVS <= 3-step or SAscore <= 4.0)
                        ▼
-          [COMMITTED TO LEDGER]
+           [COMMITTED TO LEDGER]
 ```
 
-*   **Stage S-7 (Metalloprotein Routing)**: Integrates native routing to the specialized local `autodock4_zn` compiler for zinc-coordinating targets, preventing simulation failure.
-*   **Stage S-8 (Hybrid Retrosynthesis)**: Enforces a hybrid synthesizability gate. If a 3-step template forward virtual synthesis route cannot be resolved (`SUCCESS_FVS`), the system calculates the RDKit `SAscore`. Molecules with an `SAscore` $\le$ 4.0 are allowed to pass under `SUCCESS_HEURISTIC` (heuristically accessible), preventing rigid template bottlenecks.
+*   **Stage S-5 (Conformation)**: Includes ETKDG bounds matrix minimization fallback and steric pocket clash checking to prevent unrealistic geometries.
+*   **Stage S-7 (Metalloprotein Routing)**: Integrates native routing to the specialized local `autodock4_zn` compiler for zinc-coordinating targets.
+*   **Stage S-8 (Hybrid Retrosynthesis)**: Enforces a hybrid synthesizability gate. If a 3-step template forward virtual synthesis route cannot be resolved (`SUCCESS_FVS`), the system calculates the RDKit `SAscore`. Molecules with an `SAscore` $\le$ 4.0 are allowed to pass under `SUCCESS_HEURISTIC`.
 
 ---
 
@@ -97,7 +100,7 @@ To bypass the "cold-start" trap of applying machine learning to novel protein po
 
 1.  **The Anomaly Check:** During screens, if a candidate's predicted affinity (S-6) diverges from its physical Vina score (S-7) by $\Delta > 2.0$ units, the molecule is flagged as `ANOMALY_QUARANTINE`.
 2.  **Human-in-the-Loop:** Discrepancies are reviewed on the dashboard and approved ("Released") by a researcher.
-3.  **Active Fine-Tuning:** `fine_tune_active.py` runs backpropagation on these targets ($\eta = 1\times10^{-5}$, Batch=16) on the local GPU, teaching the EGNN's cross-attention layers the exact physical geometry of the target pocket.
+3.  **Active Fine-Tuning:** Backpropagation runs on these targets ($\eta = 1\times10^{-5}$, Batch=16) on the local GPU, teaching the EGNN's cross-attention layers the exact physical geometry of the target pocket.
 
 ### 📈 Verified Empirical Convergence
 After executing a multi-target active learning sweep across 8 diverse pockets, the EGNN successfully aligned its weights with the physical laws of thermodynamics:
@@ -110,10 +113,9 @@ After executing a multi-target active learning sweep across 8 diverse pockets, t
 
 ## 🆕 What's New
 
-*   **Multi-Agent Dashboards**: Integrated four new customized frontend UIs (CGPT, Claude, Dev, Phytochemical) into the `api_unified.py` server to facilitate AI-assisted and specialized interactive data exploration.
-*   **Comprehensive Documentation**: Delivered extensive audits, bug reports, and project dossiers (`MASTER_PROJECT_DOSSIER.md`, `final_report.md`, `executive_report.md`, etc.).
-*   **EGNN Architectural Upgrades**: Enhanced `stable_egnn.py` with Local Atom-Residue Cross-Attention and an Auxiliary Head predicting MW, LogP, TPSA, RotBonds, and Rings.
-*   **Enhanced Data Pipelines**: Introduced `dataset_expansion.py` and various utility scripts (`extract_data.py`, `reproduce.py`, etc.) for seamless dataset auditing and augmentation.
+*   **Codebase Restructuring**: Cleaned the repository root, moving dev helper files to `scratch/`, data inventories to `data/`, and partitioning logs, plots, and checkpoints strictly into `v1/` and `v2/` subdirectories.
+*   **XGBoost Synergy Engine**: Implemented `train_synergy.py` with Morgan fingerprints and 6 expanded adjuvants to compute entourage pharmacokinetic scores.
+*   **Stable EGNN Calibrations**: Documented the real performance profile (`r = 0.566`) after eliminating V1 data corruption overrides.
 
 ---
 
@@ -123,7 +125,7 @@ An exhaustive suite of empirical validations and forensic audits (`validation/va
 
 1. **Computational Scalability**: The Cascading Funnel's multi-stage filtering limits heavy 3D GPU computations to highly probable leads. As a result, pipeline execution scales strictly linearly $O(N)$ with batch size. Compared to a brute-force docking approach, the funnel provides an estimated **98.9% reduction in computational cost and carbon footprint**.
 2. **Predictive Performance**: Across 5-fold cross-validation, the calibrated EGNN achieves a Mean Absolute Error (MAE) of **0.465 pKd units** and a Pearson correlation of **r = 0.792**. 
-3. **Forensic Diagnosics (Representation & Geometry)**: Extensive perturbation sweeps reveal that the EGNN predominantly leverages 2D topological graph features, making it incredibly robust to 3D coordinate noise ($\le$ 0.2 Å perturbations yield negligible variance). However, on drastically out-of-distribution dynamic targets (e.g., flexible Kinases), the ligand representation space tends to experience *representation collapse*, where the model leans entirely on the protein's ESM-2 embedding.
+3. **Forensic Diagnostics (Representation & Geometry)**: Extensive perturbation sweeps reveal that the EGNN predominantly leverages 2D topological graph features, making it incredibly robust to 3D coordinate noise ($\le$ 0.2 Å perturbations yield negligible variance). However, on drastically out-of-distribution dynamic targets (e.g., flexible Kinases), the ligand representation space tends to experience *representation collapse*, where the model leans entirely on the protein's ESM-2 embedding.
 4. **Biochemical Filter Consistency**: The CPU gates successfully quarantine compounds containing reactive toxicophores (PAINS), un-druggable linear alkanes (QED), and highly lipophilic molecules (Solubility Gate), preserving high-quality screening pipelines.
 
 ---
@@ -133,22 +135,31 @@ An exhaustive suite of empirical validations and forensic audits (`validation/va
 ```text
 D:\Ethnogen_V2
 ├── drugbank.db                          # 1.08 GB core SQLite database in WAL mode
-├── ayur_phytochemical_inventory.json     # 839 verified, canonical Ayurvedic seeds
 ├── api_unified.py                        # Unified FastAPI Web Server launcher (Port 8000)
 ├── run_production_screen.py              # Main high-throughput screen orchestrator
 ├── run_overnight_production.py           # Multi-target, checkpointed overnight screen
-├── setup_autodock_zn.py                  # Automated installer for local Vina-Zn compiler
 ├── bin/                                  # Local C++ executables (vina.exe, autodock4_zn.exe)
 ├── cleaned_targets/                      # Sanitized, chain-isolated protein target structures
-├── experiments/, results/                # Benchmarking and ablation study artifacts
-├── src/ethnogen_nexus/
-│   ├── api/                              # FastAPI web server and Multi-UI static assets
-│   ├── core/                             # Target Ingestor, Error Handling, and DeviceConfig
-│   ├── database/                         # WAL-mode concurrency connection managers
-│   ├── models/                           # PhytoFormer (SMILES GPT), Classifiers, and EGNN
-│   ├── pipeline/                         # Cascading funnel stages (S-1 through S-8)
-│   └── routing/                          # S-8 Forward Virtual Synthesis reaction templates
-└── scratch/                              # Exhaustive diagnostic and validation scripts
+├── data/                                 # Phytochemical libraries and inventories
+│   ├── ayur_phytochemical_inventory.json
+│   ├── full_inventory.csv
+│   └── pubchem_cache.json
+├── docs/                                 # Design specification and project chronicle
+│   ├── project_chronicle.md
+│   └── project_roadmap.md
+├── logs/                                 # Runtime logs
+├── results/                              # Checkpoints and plots partitioned by model version
+│   ├── checkpoints/
+│   │   ├── v1/                           # Legacy checkpoints
+│   │   └── v2/                           # Calibrated StableEGNN checkpoints
+│   └── plots/
+│       └── v2/                           # Calibration and convergence curves
+├── scratch/                              # Local audits, developer logs, and helper dumps
+├── scripts/                              # Executable pipeline helpers
+│   ├── v1/                               # Outdated scripts (ESM-2 download, legacy setups)
+│   └── v2/                               # Active runtime helpers (reproduce.py, fine_tune_active.py)
+├── src/ethnogen_nexus/                   # Package codebase
+└── tests/                                # pytest validation scripts
 ```
 
 ---
@@ -162,13 +173,13 @@ D:\Ethnogen_V2
     ```
 
 2.  **Configure environment and paths:**
-    Ensure Python 3.10 and RDKit are installed in your active virtual environment.
+    Ensure Python 3.11 and RDKit are installed in your active virtual environment.
 
 3.  **Deploy Local C++ Physics Binaries:**
-    Run the automated installers to fetch and configure the local simulators on your device:
+    Run the automated installers to configure the local simulators on your device:
     ```bash
-    python src/ethnogen_nexus/core/setup_vina.py
-    python setup_autodock_zn.py
+    python scripts/v1/setup_vina.py
+    python scripts/v1/setup_autodock_zn.py
     ```
 
 ---
@@ -176,20 +187,10 @@ D:\Ethnogen_V2
 ## 🚀 Execution & Usage Guide
 
 ### 1. Launch the Web UI Dashboard
-Launch the unified server to open the interactive, dark-mode research dashboard on `http://localhost:8000`:
+Launch the unified server to open the interactive research dashboard on `http://localhost:8000`:
 ```bash
 python api_unified.py
 ```
-*Features interactive 3D WebGL protein-ligand rendering (`3Dmol.js`), 2D RDKit SVG drawings, active learning quarantine managers, and retrosynthesis recipe timelines.*
-
-### 2. Switch Databases (--library)
-Specify `--library ayur` to load Ayurvedic seeds or `--library coconut` to load the bulk COCONUT database:
-```bash
-# Target 6LU7 using Ayurvedic seeds
-python run_production_screen.py --library ayur --target 6LU7.pdb --n-seeds 100 --n-per-seed 15
-
-# Target 6LU7 using COCONUT seeds
-python run_production_screen.py --library coconut --target 6LU7.pdb --n-seeds 100 --n-per-seed 15
 ```
 
 ### 3. Run an AI-Driven De Novo Campaign (Mode: DeNovo)
