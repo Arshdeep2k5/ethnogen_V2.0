@@ -4,6 +4,7 @@ from typing import Tuple, Optional
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdDistGeom
 from rdkit.Geometry import Point3D
+import concurrent.futures
 
 from ethnogen_nexus.core.molecule_object import MoleculeObject
 from ethnogen_nexus.core.errors import handle_error, log_error, SoftFailError
@@ -70,10 +71,17 @@ def generate_pocket_conformation(
                 # useRandomCoords: critical for fused polycyclic terpenoids (COCONUT)
                 # where distance-geometry bounds matrix becomes overdetermined
                 params.useRandomCoords = True
+                params.useRandomCoords = True
                 params.useSmallRingTorsions = True
                 params.SetBoundsMat(bm)
                 
-                conf_id = AllChem.EmbedMolecule(rw_mol, params)
+                def _run_s1():
+                    return AllChem.EmbedMolecule(rw_mol, params)
+                
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                    future = executor.submit(_run_s1)
+                    conf_id = future.result(timeout=5.0)
+
                 if conf_id >= 0:
                     conf = rw_mol.GetConformer(conf_id)
                     d_pos = conf.GetAtomPosition(N)
@@ -99,7 +107,14 @@ def generate_pocket_conformation(
                 params.randomSeed = 0xf00d + attempt
                 params.useRandomCoords = True
                 params.useSmallRingTorsions = True
-                conf_id = AllChem.EmbedMolecule(temp_mol, params)
+                
+                def _run_s2():
+                    return AllChem.EmbedMolecule(temp_mol, params)
+                
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                    future = executor.submit(_run_s2)
+                    conf_id = future.result(timeout=5.0)
+
                 if conf_id >= 0:
                     conf = temp_mol.GetConformer(conf_id)
                     ligand_xyz = np.array([list(conf.GetAtomPosition(i)) for i in range(temp_mol.GetNumAtoms())])
@@ -125,7 +140,14 @@ def generate_pocket_conformation(
                 params.useRandomCoords = True
                 params.useSmallRingTorsions = True
                 params.maxIterations = 2000
-                conf_id = AllChem.EmbedMolecule(temp_mol, params)
+                
+                def _run_s3():
+                    return AllChem.EmbedMolecule(temp_mol, params)
+                
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                    future = executor.submit(_run_s3)
+                    conf_id = future.result(timeout=5.0)
+
                 if conf_id >= 0:
                     conf = temp_mol.GetConformer(conf_id)
                     ligand_xyz = np.array([list(conf.GetAtomPosition(i)) for i in range(temp_mol.GetNumAtoms())])
@@ -169,6 +191,14 @@ def generate_pocket_conformation(
                 mol.AddConformer(new_conf, assignId=True)
                 success_etkdg = True
                 break
+        except concurrent.futures.TimeoutError:
+            log_error(
+                code="ERR-3D-001",
+                module="conformation",
+                message=f"Attempt {attempt + 1}/30 failed for SMILES '{smiles}': RDKit embedding timed out after 5 seconds",
+                molecule_id=mol_id,
+                details={"attempt": attempt + 1, "error": "Timeout"}
+            )
         except Exception as e:
             # Log individual attempt failure, but continue loop
             log_error(
