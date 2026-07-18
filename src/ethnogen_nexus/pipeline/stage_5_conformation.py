@@ -56,7 +56,7 @@ def generate_pocket_conformation(
     # These are pentacyclic+ terpenoids and macrocyclic alkaloids ubiquitous in COCONUT.
     n_rings = rdMolDescriptors.CalcNumRings(mol)
     n_heavy = mol.GetNumHeavyAtoms() if hasattr(mol, 'GetNumHeavyAtoms') else Chem.RemoveHs(mol).GetNumAtoms()
-    if n_rings > 5 or n_heavy > 60:
+    if n_rings > 3 or n_heavy > 50:
         mol_obj.safety_flags["CONFORMER_FAILURE"] = 1
         mol_obj.conformer_3d = None
         err = handle_error(
@@ -220,7 +220,7 @@ def generate_pocket_conformation(
             log_error(
                 code="ERR-3D-001",
                 module="conformation",
-                message=f"Attempt {attempt + 1}/30 failed for SMILES '{smiles}': RDKit embedding timed out after 5 seconds",
+                message=f"Attempt {attempt + 1}/5 failed for SMILES '{smiles}': RDKit embedding timed out after 5 seconds",
                 molecule_id=mol_id,
                 details={"attempt": attempt + 1, "error": "Timeout"}
             )
@@ -229,7 +229,7 @@ def generate_pocket_conformation(
             log_error(
                 code="ERR-3D-001",
                 module="conformation",
-                message=f"Attempt {attempt + 1}/30 failed for SMILES '{smiles}': {e}",
+                message=f"Attempt {attempt + 1}/5 failed for SMILES '{smiles}': {e}",
                 molecule_id=mol_id,
                 details={"attempt": attempt + 1, "error": str(e)}
             )
@@ -259,7 +259,7 @@ def generate_pocket_conformation(
         err = handle_error(
             code="ERR-3D-001",
             module="conformation",
-            message="ETKDG embedding failed after 30 attempts (tried standard, direct, and random-coord strategies)",
+            message="ETKDG embedding failed after 5 attempts (tried standard, direct, and random-coord strategies)",
             molecule_id=mol_id,
             details={"smiles": smiles}
         )
