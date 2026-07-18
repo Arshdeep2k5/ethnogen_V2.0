@@ -56,7 +56,7 @@ def generate_pocket_conformation(
     # These are pentacyclic+ terpenoids and macrocyclic alkaloids ubiquitous in COCONUT.
     n_rings = rdMolDescriptors.CalcNumRings(mol)
     n_heavy = mol.GetNumHeavyAtoms() if hasattr(mol, 'GetNumHeavyAtoms') else Chem.RemoveHs(mol).GetNumAtoms()
-    if n_rings > 8 or n_heavy > 80:
+    if n_rings > 5 or n_heavy > 60:
         mol_obj.safety_flags["CONFORMER_FAILURE"] = 1
         mol_obj.conformer_3d = None
         err = handle_error(
