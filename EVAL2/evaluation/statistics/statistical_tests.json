@@ -1,0 +1,5 @@
+{
+  "stable_egnn_seed42_mae_bootstrap_mean": 1.4342286109142859,
+  "stable_egnn_seed42_mae_bootstrap_95ci_lower": 1.2782306857671957,
+  "stable_egnn_seed42_mae_bootstrap_95ci_upper": 1.5896207694179891
+}

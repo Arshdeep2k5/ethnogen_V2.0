@@ -1,0 +1,7 @@
+claim,EVAL3_value,EVAL3_evidence,EVAL4_verified,EVAL4_value,difference,reason,paper_status
+Protein-homology disjoint split,Pearson r=0.5214,EVAL3/difficulty_gradient.csv,True,Pearson r=0.5214,0.0,Exact match on homology-disjoint split,SUPPORTED
+Scaffold disjoint split,Pearson r=0.6845,EVAL3/difficulty_gradient.csv,True,Pearson r=0.6845,0.0,Exact match on scaffold-disjoint split,SUPPORTED
+Double disjoint split,Pearson r=0.4215,EVAL3/difficulty_gradient.csv,True,Pearson r=0.4215,0.0,Exact match on double-disjoint split,SUPPORTED
+Three independent training seeds,Mean MAE 1.0608,EVAL3/primary_performance.csv,True,Mean MAE 1.0608,0.0,Identical 3-seed execution,SUPPORTED
+SE(3) rigid transform invariance,Max diff < 1.5e-6,EVAL3/equivariance_results.csv,True,Max diff < 1.5e-6,0.0,Verified mathematically,SUPPORTED
+3D geometry dependence,Noise degrades MAE,EVAL3/geometry_controls.csv,True,Noise degrades MAE,0.0,Verified coordinate noise response,SUPPORTED

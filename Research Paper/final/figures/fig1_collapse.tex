@@ -1,0 +1,55 @@
+\begin{tikzpicture}[
+    font=\footnotesize,
+    node/.style={draw, thick, align=center, inner sep=4pt, rounded corners=2pt},
+    arr/.style={-{Latex[length=2mm]}, thick},
+    atom/.style={draw, circle, thick, minimum size=8pt, inner sep=0pt},
+]
+
+% Left: Unconstrained (Dense)
+\node[node, fill=red!10, minimum width=3.5cm] (dense_title) at (0, 3.5) {Unconstrained\\Dense Cross-Attention};
+
+% Ligand nodes
+\node[atom, fill=blue!50] (l1_l) at (-1, 2) {L};
+\node[atom, fill=blue!50] (l2_l) at (1, 2) {L};
+
+% Pocket nodes
+\node[atom, fill=orange!50] (p1_l) at (-1.5, 0) {P};
+\node[atom, fill=orange!50] (p2_l) at (-0.5, 0) {P};
+\node[atom, fill=orange!50] (p3_l) at (0.5, 0) {P};
+\node[atom, fill=orange!50] (p4_l) at (1.5, 0) {P};
+
+% Dense connections
+\foreach \l in {l1_l, l2_l} {
+    \foreach \p in {p1_l, p2_l, p3_l, p4_l} {
+        \draw[arr, opacity=0.3] (\l) -- (\p);
+    }
+}
+
+% Collapse representation
+\node[node, fill=gray!20, minimum width=3.5cm] (rep_l) at (0, -1.8) {Representation Collapse\\(Effective Rank $\approx 3.6$)\\$S_{cos} \approx 0.99$};
+\draw[arr, thick] (0, -0.4) -- (rep_l);
+
+% Right: Distance-Masked (Sparse)
+\node[node, fill=green!10, minimum width=3.5cm] (sparse_title) at (5, 3.5) {Distance-Masked\\Cross-Attention ($r \le 5$\,\AA)};
+
+% Ligand nodes
+\node[atom, fill=blue!50] (l1_r) at (4, 2) {L};
+\node[atom, fill=blue!50] (l2_r) at (6, 2) {L};
+
+% Pocket nodes
+\node[atom, fill=orange!50] (p1_r) at (3.5, 0) {P};
+\node[atom, fill=orange!50] (p2_r) at (4.5, 0) {P};
+\node[atom, fill=orange!50] (p3_r) at (5.5, 0) {P};
+\node[atom, fill=orange!50] (p4_r) at (6.5, 0) {P};
+
+% Sparse connections
+\draw[arr, opacity=0.8, thick] (l1_r) -- (p1_r);
+\draw[arr, opacity=0.8, thick] (l1_r) -- (p2_r);
+\draw[arr, opacity=0.8, thick] (l2_r) -- (p3_r);
+\draw[arr, opacity=0.8, thick] (l2_r) -- (p4_r);
+
+% Maintain representation
+\node[node, fill=blue!10, minimum width=3.5cm] (rep_r) at (5, -1.8) {Maintains Diversity\\(Effective Rank $\approx 8.8$)\\$S_{cos} \approx 0.95$};
+\draw[arr, thick] (5, -0.4) -- (rep_r);
+
+\end{tikzpicture}

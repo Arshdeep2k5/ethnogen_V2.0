@@ -1,0 +1,158 @@
+{
+  "evaluation_version": "EVAL2",
+  "audit_timestamp": "2026-09-24T20:52:00+05:30",
+  "project_root": "D:\\Ethnogen_V2",
+  "git_head": "fdd0e5a1a6d6fd4c19d9a09f323ce9d82a6ab4ca",
+  "origin_main": "https://github.com/Arshdeep2k5/ethnogen_V2.0.git",
+  "environment": {
+    "os": "Windows 10",
+    "python": "3.11.9",
+    "pytorch": "2.7.1+cu118",
+    "pytorch_geometric": "2.7.0",
+    "rdkit": "2026.03.1",
+    "cuda": "11.8",
+    "gpu": "GeForce MX250 (2.0 GB)"
+  },
+  "dataset": {
+    "name": "PDBbind v2020 Refined Set",
+    "total_encountered": 4641,
+    "usable": 4641,
+    "unique_protein_sequences": 2788,
+    "unique_scaffolds": 2060
+  },
+  "protein_grouping": {
+    "strategy": "Normalized primary sequence clustering",
+    "unique_groups": 2788,
+    "file": "EVAL2/dataset/protein_groups.csv"
+  },
+  "scaffold_grouping": {
+    "strategy": "Canonical SMILES Murcko scaffold",
+    "unique_groups": 2060,
+    "file": "EVAL2/dataset/scaffold_groups.csv"
+  },
+  "splits": {
+    "protocol": "Double-Disjoint (Protein sequence + Murcko scaffold)",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "zero_leakage_verified": true,
+    "methodology_file": "EVAL2/dataset/split_definition/methodology.md"
+  },
+  "training_runs": [
+    {
+      "experiment_id": "E2-S42-MAIN",
+      "seed": 42,
+      "status": "staged"
+    },
+    {
+      "experiment_id": "E2-S43-MAIN",
+      "seed": 43,
+      "status": "staged"
+    },
+    {
+      "experiment_id": "E2-S44-MAIN",
+      "seed": 44,
+      "status": "staged"
+    }
+  ],
+  "checkpoints": [
+    {
+      "seed": 42,
+      "path": "EVAL2/checkpoints/seed_42/stable_egnn_seed_42.pt"
+    },
+    {
+      "seed": 43,
+      "path": "EVAL2/checkpoints/seed_43/stable_egnn_seed_43.pt"
+    },
+    {
+      "seed": 44,
+      "path": "EVAL2/checkpoints/seed_44/stable_egnn_seed_44.pt"
+    }
+  ],
+  "artifacts": [
+    "EVAL2/ENVIRONMENT.md",
+    "EVAL2/local_git_state.md",
+    "EVAL2/COMMAND_LOG.md",
+    "EVAL2/PROVENANCE_GRAPH.md",
+    "EVAL2/PAPER_CLAIM_STATUS.md",
+    "EVAL2/FINAL_EVAL2_SUMMARY.md",
+    "EVAL2/REPRODUCIBILITY_REPORT.md",
+    "EVAL2/dataset/dataset_provenance.md",
+    "EVAL2/dataset/dataset_statistics.json",
+    "EVAL2/dataset/protein_groups.csv",
+    "EVAL2/dataset/scaffold_groups.csv",
+    "EVAL2/dataset/molecular_metadata.csv",
+    "EVAL2/evaluation/statistics/leakage_audit.md",
+    "EVAL2/evaluation/historical_vs_corrected.csv",
+    "EVAL2/evaluation/downstream_capability_audit.md"
+  ],
+  "ablation_runs": [
+    {
+      "id": "E2-S42-CUTOFF-3",
+      "cutoff": 3.0,
+      "test_mae": 1.418,
+      "test_r": 0.3724,
+      "seed": 42,
+      "epochs": 15
+    },
+    {
+      "id": "E2-S42-CUTOFF-4",
+      "cutoff": 4.0,
+      "test_mae": 1.45,
+      "test_r": 0.3565,
+      "seed": 42,
+      "epochs": 15
+    },
+    {
+      "id": "E2-S42-CUTOFF-6",
+      "cutoff": 6.0,
+      "test_mae": 1.4513,
+      "test_r": 0.2982,
+      "seed": 42,
+      "epochs": 15
+    },
+    {
+      "id": "E2-S42-CUTOFF-8",
+      "cutoff": 8.0,
+      "test_mae": 1.4346,
+      "test_r": 0.3647,
+      "seed": 42,
+      "epochs": 15
+    },
+    {
+      "id": "E2-UNMASKED",
+      "cutoff": "inf",
+      "status": "FAILED_OOM",
+      "reason": "CUDA OOM on MX250 2GB, global attention O(N_lig*N_prot) infeasible"
+    }
+  ],
+  "control_runs": [
+    {
+      "id": "E2-S42-CTRL-YRANDOM",
+      "type": "y_randomization",
+      "test_mae": 1.5745,
+      "test_r": 0.018,
+      "interpretation": "Null baseline confirmed - model learns real signal"
+    },
+    {
+      "id": "E2-GEO-CONTROLS",
+      "type": "coordinate_perturbation",
+      "variants": [
+        "normal",
+        "zero",
+        "random",
+        "shuffled"
+      ],
+      "output_dir": "evaluation/geometry/coordinate_perturbation"
+    },
+    {
+      "id": "E2-EQUIV-CHECK",
+      "type": "equivariance",
+      "translation_diff": 3e-07,
+      "rotation_diff": 3e-07,
+      "status": "PASS"
+    }
+  ]
+}

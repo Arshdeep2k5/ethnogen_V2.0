@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS discovery_ledger (
     sa_score                REAL,
 
     -- Provenance
+    run_id                  TEXT,
     generation_batch_id     TEXT,
     worker_id               TEXT,
     created_at              TEXT NOT NULL DEFAULT (datetime('now')),
@@ -63,6 +64,44 @@ CREATE INDEX IF NOT EXISTS idx_dl_target     ON discovery_ledger(target_pdb_id);
 CREATE INDEX IF NOT EXISTS idx_dl_vina       ON discovery_ledger(vina_docking_score);
 CREATE INDEX IF NOT EXISTS idx_dl_pkd        ON discovery_ledger(predicted_pkd);
 CREATE INDEX IF NOT EXISTS idx_dl_created    ON discovery_ledger(created_at);
+
+CREATE TABLE IF NOT EXISTS research_runs (
+    run_id                  TEXT PRIMARY KEY,
+    study_name              TEXT NOT NULL,
+    hypothesis              TEXT,
+    botanical_precursor     TEXT NOT NULL,
+    seed_name               TEXT NOT NULL,
+    seed_smiles             TEXT NOT NULL,
+    target_pdb_id           TEXT NOT NULL,
+    target_protein_name     TEXT,
+    candidate_source        TEXT NOT NULL DEFAULT 'seed_library',
+    smiles_list_json        TEXT,
+    metalloprotein_flag     INTEGER NOT NULL DEFAULT 0,
+    is_cns_target           INTEGER NOT NULL DEFAULT 0,
+    mode                    TEXT NOT NULL DEFAULT 'simple',
+    status                  TEXT NOT NULL DEFAULT 'DRAFT',
+    current_stage           TEXT NOT NULL DEFAULT 'Study setup',
+    total_candidates       INTEGER NOT NULL DEFAULT 0,
+    processed_candidates   INTEGER NOT NULL DEFAULT 0,
+    accepted_count         INTEGER NOT NULL DEFAULT 0,
+    rejected_count         INTEGER NOT NULL DEFAULT 0,
+    quarantine_count       INTEGER NOT NULL DEFAULT 0,
+    error_message           TEXT,
+    created_at              TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at              TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS research_reviews (
+    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id                  TEXT,
+    molecule_id             TEXT NOT NULL,
+    action                  TEXT NOT NULL,
+    rationale               TEXT,
+    created_at              TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_runs_updated ON research_runs(updated_at);
+CREATE INDEX IF NOT EXISTS idx_reviews_molecule ON research_reviews(molecule_id);
 
 CREATE TABLE IF NOT EXISTS protein_embedding_cache (
     pdb_id              TEXT PRIMARY KEY,

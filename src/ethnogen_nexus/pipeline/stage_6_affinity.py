@@ -125,10 +125,11 @@ def predict_affinity(
                 
         model.eval()
         with torch.no_grad():
-            pKd, aux_props = model(
+            out = model(
                 x=x_d, pos=pos_d, edge_index=edge_index_d, 
                 x_protein=x_protein_d, pos_protein=pos_protein_d
             )
+            pKd = out[0] if isinstance(out, tuple) else out
             pKd_val = float(pKd.item())
             
     except RuntimeError as e:
@@ -154,10 +155,11 @@ def predict_affinity(
                 x_protein_cpu = x_protein.cpu()
                 model.eval()
                 with torch.no_grad():
-                    pKd, aux_props = model(
+                    out = model(
                         x=x_cpu, pos=pos_cpu, edge_index=edge_index_cpu,
                         x_protein=x_protein_cpu, pos_protein=pos_protein_cpu
                     )
+                    pKd = out[0] if isinstance(out, tuple) else out
                     pKd_val = float(pKd.item())
             except Exception as cpu_e:
                 err = handle_error(

@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Evaluation under Controlled Geometric Perturbations and $\mathrm{SE}(3)$ Transformations}
+\label{tab:geometry}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Condition} & \textbf{MAE} & \textbf{Pearson $r$} & \textbf{Mean $\Delta$} \\
+\midrule
+1. Normal Coordinates (Baseline) & 1.2843 & 0.3920 & 0.0000 \\
+2. Gaussian Coordinate Noise ($\sigma = 0.1\,\text{\AA}$) & 1.3257 & 0.3734 & 0.3150 \\
+3. Gaussian Coordinate Noise ($\sigma = 0.5\,\text{\AA}$) & 2.9100 & 0.2434 & 2.6526 \\
+4. Gaussian Coordinate Noise ($\sigma = 1.0\,\text{\AA}$) & 7.1979 & 0.1304 & 7.0402 \\
+5. Gaussian Coordinate Noise ($\sigma = 2.0\,\text{\AA}$) & 11.1020 & 0.0810 & 10.9442 \\
+6. Ligand Translation ($+10\,\text{\AA}$) & 1.2901 & 0.3739 & 0.3466 \\
+7. Randomized Ligand Features & 1.4624 & 0.1258 & 0.7542 \\
+\textbf{8. Joint $\mathrm{SE}(3)$ Rotation+Translation} & \textbf{1.2843} & \textbf{0.3920} & \textbf{0.000020} \\
+\bottomrule
+\end{tabular}
+\end{table}

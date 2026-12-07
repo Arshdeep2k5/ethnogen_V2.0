@@ -1,0 +1,213 @@
+{
+  "audit_timestamp": "2026-09-23T19:42:00+05:30",
+  "workspace": "D:\\Ethnogen_V2",
+  "git": {
+    "current_branch": "main",
+    "head_commit": "fdd0e5a1a6d6fd4c19d9a09f323ce9d82a6ab4ca",
+    "origin_head_commit": "54a6d144f35c11017380b4837b2f81f41983d420",
+    "ahead_by": 9,
+    "behind_by": 0,
+    "remote_url": "https://github.com/Arshdeep2k5/ethnogen_V2.0.git",
+    "status": {
+      "modified_uncommitted": ["run_overnight_production.py"],
+      "untracked_files": [".chronos/", "ayur_phytochemical_inventory.json", "biothon2026_demo_audit.md"]
+    },
+    "unpushed_commits": [
+      "fdd0e5a feat(screen): lower thresholds to pKd>=5.0, Vina<=-7.0 to capture true 10uM hits",
+      "2f880fd perf(S-5): drop prescreen to >3 rings, >50 heavy atoms",
+      "ab30ba3 perf(S-5): tighten complexity prescreen to >5 rings or >60 atoms",
+      "81d6306 perf(S-5): ring/atom complexity pre-screen + retries 30->5; relax gates to pKd>=6.5 / Vina<=-7.5",
+      "e81238f fix(S-5): add 5-second strict timeout to ETKDG embedding to prevent macrocycle hangs",
+      "b838489 docs: add fake fix narrative and exact PDBbind training context",
+      "0f03e3b docs: restructure codebase and write the true project chronicle",
+      "7a36175 perf(S-5): fix ETKDG bottleneck on COCONUT polycyclics",
+      "6b7a606 fix(tests): correct protein pocket feature dim from 320 to 9 in stage 6 test"
+    ]
+  },
+  "current_model": {
+    "name": "StableEGNN (V2)",
+    "architecture": "3-layer Equivariant Graph Neural Network with GELU activations, Tanh-gated coordinate shifts, and DistanceMaskedAttention cross-attention (5.0 Angstrom cutoff)",
+    "node_dim": 9,
+    "hidden_dim": 64,
+    "protein_dim": 320,
+    "protein_representation": "3D pocket point cloud with 9-dim proxy chemical features (AtomicNum, Degree, FormalCharge, TotalHs, NumRadical, IsArom, InRing, SP, SP2)",
+    "ligand_representation": "3D RDKit conformer graph with 9-dim atom features and bond connectivity",
+    "esm2_used_in_forward": false,
+    "distance_cutoff_angstrom": 5.0,
+    "auxiliary_head": "5-property prediction (MW, LogP, TPSA, RotBonds, Rings)"
+  },
+  "current_checkpoint": {
+    "path": "models_cache/stable_egnn_v2.pt",
+    "size_bytes": 518185,
+    "last_modified": "2026-07-13T16:13:20",
+    "md5": "38efafcd64c1f8ff793484caa489143d",
+    "sha256": "e03ca2b0abec396d04e34f8ba71b8d4d47f78c64518c37a3753064feeaf9182e",
+    "epochs_trained": 25,
+    "training_device": "cuda",
+    "strict_load_match": true,
+    "num_trainable_parameters": 124294
+  },
+  "dataset": {
+    "name": "PDBbind v2020 Refined Set",
+    "local_path": "data/pdbbind_v2020/refined-set",
+    "total_folders_encountered": 5318,
+    "successfully_parsed": 4641,
+    "failed_parsing": 675,
+    "label_type": "Experimental thermodynamic binding affinity: -log(Kd/Ki) (pKd)",
+    "split_protocol": "Double Held-Out Split (protein_scaffold_split: simultaneous Murcko scaffold disjoint split AND protein sequence/target disjoint split)",
+    "seeds_evaluated": [42, 43, 44]
+  },
+  "training_runs": [
+    {
+      "run_id": "V2_PDBBIND_25EP",
+      "date": "2026-07-13T10:43:34Z",
+      "script": "scratch/train_stable_egnn_v2.py (derived from src/ethnogen_nexus/training/train_egnn_v3.py)",
+      "dataset": "PDBbind v2020 Refined Set (4,641 complexes)",
+      "split": "Double Held-Out Split (protein_scaffold_split)",
+      "seeds": [42, 43, 44],
+      "epochs": 25,
+      "checkpoint": "models_cache/stable_egnn_v2.pt",
+      "checkpoint_md5": "38efafcd64c1f8ff793484caa489143d",
+      "loss_curve": "results/plots/v2 (loss_curves_v2_trained.png)",
+      "history_csv": "results/data_dumps/stable_egnn_v2_training_history.csv",
+      "final_val_loss": 2.5386,
+      "final_val_mae": 1.2919,
+      "final_val_pearson_r": 0.5703,
+      "final_val_spearman_rho": 0.5584,
+      "test_3seed_mean_mae": 1.3031,
+      "test_3seed_std_mae": 0.0704,
+      "test_3seed_mean_pearson_r": 0.5661,
+      "test_3seed_std_pearson_r": 0.0262,
+      "test_3seed_mean_spearman_rho": 0.5557,
+      "test_3seed_std_spearman_rho": 0.0326,
+      "reproducible": true,
+      "status": "CURRENT_CANONICAL"
+    },
+    {
+      "run_id": "V2_PHASE4_15EP",
+      "date": "2026-07-12T22:47:33Z",
+      "script": "experiments/runner.py",
+      "dataset": "PDBbind v2020 Refined Set (4,641 complexes)",
+      "split": "Double Held-Out Split (single default seed)",
+      "epochs": 15,
+      "checkpoint": "experiments/PDBbind_DoubleHeldOut_V2/stable_egnn_v2_checkpoint.pt",
+      "checkpoint_md5": "unverified",
+      "metrics_json": "experiments/PDBbind_DoubleHeldOut_V2/metrics.json",
+      "test_mae": 1.3123,
+      "test_pearson_r": 0.5009,
+      "reproducible": true,
+      "status": "HISTORICAL_PRECURSOR"
+    },
+    {
+      "run_id": "V1_LEGACY_3TARGET",
+      "date": "2026-05-24 to 2026-07-06",
+      "script": "src/models/train_egnn.py / experiments/exp01-exp04",
+      "dataset": "Synthetic EXP targets / 3-target subset (1HSG, 4EY7, 6LU7)",
+      "split": "Random / naive scaffold / Vina-derived labels",
+      "checkpoint": "models_cache/affinity_gnn_trained.pt",
+      "metrics": "Reported r ~ 0.792, but collapsed to r ~ 0.0 on external holdout due to representation collapse",
+      "reproducible": false,
+      "status": "SUPERSEDED_NULLIFIED"
+    }
+  ],
+  "evaluation_runs": [
+    {
+      "experiment": "Double Held-Out 3-Seed Evaluation (V2 9-dim)",
+      "checkpoint": "models_cache/stable_egnn_v2.pt",
+      "dataset": "PDBbind v2020 Refined Set",
+      "test_results": {
+        "seed_42": {"mae": 1.2718, "pearson_r": 0.5360, "spearman_rho": 0.5186},
+        "seed_43": {"mae": 1.3837, "pearson_r": 0.5784, "spearman_rho": 0.5801},
+        "seed_44": {"mae": 1.2537, "pearson_r": 0.5839, "spearman_rho": 0.5683},
+        "mean_mae": 1.3031,
+        "std_mae": 0.0704,
+        "mean_pearson_r": 0.5661,
+        "std_pearson_r": 0.0262,
+        "mean_spearman_rho": 0.5557,
+        "std_spearman_rho": 0.0326
+      },
+      "paper_safe": true
+    },
+    {
+      "experiment": "Exp04 Double Holdout Baselines (V1 Architecture & Baselines)",
+      "checkpoint": "experiments/exp04_double_holdout/*",
+      "dataset": "Historical benchmark dataset",
+      "test_results": {
+        "MorganMLP": {"mae": 1.7631, "pearson_r": 0.0691},
+        "ProteinMLP": {"mae": 1.5054, "pearson_r": 0.1160},
+        "ConcatMLP": {"mae": 1.7684, "pearson_r": 0.0796},
+        "SimpleGNN": {"mae": 1.5204, "pearson_r": -0.1563},
+        "StableEGNN_Additive": {"mae": 1.6699, "pearson_r": -0.0570},
+        "StableEGNN_CrossAttention": {"mae": 1.6551, "pearson_r": -0.0005}
+      },
+      "paper_safe": true,
+      "caveat": "Demonstrates that classical baselines and V1 unconstrained architectures fail completely (r ~ 0) on double holdout"
+    }
+  ],
+  "baselines": [
+    "MorganMLP (2048-bit ECFP4 + MLP)",
+    "ProteinMLP (ESM-2 embedding + MLP)",
+    "ConcatMLP (ECFP4 + ESM-2 concatenated)",
+    "SimpleGNN (standard GCN/GAT without equivariant coordinates)",
+    "StableEGNN_Additive (additive fusion without distance masking)",
+    "StableEGNN_CrossAttention (unmasked dense cross-attention)"
+  ],
+  "local_only_artifacts": [
+    "drugbank.db (1.08 GB local SQLite database)",
+    "drugbank_backup_20260715.db",
+    "pre_fix_snapshot.zip (488 MB)",
+    "error_log.jsonl (72.2 MB)",
+    "models_cache/*.pt, *.joblib, *.onnx",
+    "data/pdbbind_v2020/ (Refined + General sets)",
+    "data/full_inventory.csv (11.8 MB)",
+    "checkpoints/*.json (Production screening checkpoints)",
+    "logs/production_run_overnight.log (5.3 MB)",
+    "bin/vina.exe, bin/autodock4_zn.exe"
+  ],
+  "historical_results": [
+    "V1 reported Pearson r = 0.792 / MAE = 0.465 (nullified due to 3-target representation collapse and Vina circularity)",
+    "V1 docking results based on mock_vina_score in funnel.py",
+    "Old synthetic EXP targets (EXP-01..EXP-08) from early prototypes"
+  ],
+  "current_capabilities": [
+    {"stage": "S-0 Generation", "status": "Hybrid: PhytoFormer weights exist, bioisosteric rule engine fallback active"},
+    {"stage": "S-1 PAINS", "status": "Real CPU RDKit filter"},
+    {"stage": "S-2 QED", "status": "Real CPU RDKit calculation"},
+    {"stage": "S-3/S-4 GAT ADMET", "status": "Real CPU GAT inference (gat_cyp_finetuned.pt, gat_ethnogen_final.pt)"},
+    {"stage": "S-4.5 ESOL Solubility", "status": "Real Delaney ESOL deterministic calculation"},
+    {"stage": "S-5 3D Conformation", "status": "Real ETKDGv3 with 1.8A pocket clash detection and best-distance fallback"},
+    {"stage": "S-6 Affinity", "status": "Real 3D StableEGNN inference using models_cache/stable_egnn_v2.pt"},
+    {"stage": "S-7 Docking", "status": "REAL in run_production_screen.py (bin/vina.exe); MOCKED in web UI funnel.py line 243"},
+    {"stage": "S-8 Synthesis", "status": "Real RDKit SMARTS reaction template execution + heuristic SAscore fallback"},
+    {"stage": "S-9 Synergy", "status": "Real RandomForest model (rf_synergy.joblib) trained on 11,505 DrugBank inhibitors"}
+  ],
+  "unsupported_claims": [
+    "Claims that the web UI funnel runs real AutoDock Vina (funnel.py lines 240-243 explicitly mock it)",
+    "Claims that AutoDock4-Zn is fully integrated in live production (fallback/mocked delta_G = predicted_vina_equiv + 0.5 in funnel.py and stage_7_vina.py)",
+    "Claims that the pipeline has confirmed 100,000 screened leads (database has exactly 50 records, 0 verified, 50 quarantined)",
+    "Claims of r = 0.792 on PDBbind (this was a V1 5-fold CV figure on small biased dataset; true Double Held-Out test r is 0.5661)",
+    "Claims that PhytoFormer autoregressive transformer generated all screened leads (bioisosteric fallback is triggered)"
+  ],
+  "paper_safe_results": [
+    {
+      "claim": "StableEGNN V2 achieves r = 0.5661 +- 0.0262 and MAE = 1.3031 +- 0.0704 on strict Double Held-Out PDBbind v2020",
+      "artifact": "results/data_dumps/stable_egnn_v2_training_history.csv, TRAINING_REPORT.md",
+      "checkpoint": "models_cache/stable_egnn_v2.pt (MD5: 38efafcd64c1f8ff793484caa489143d)"
+    },
+    {
+      "claim": "5.0 Angstrom physical distance masking prevents 2D representation collapse",
+      "artifact": "results/data_dumps/attention_cosine_similarity.csv, docs/validation/deep_audit_results.md",
+      "evidence": "Unmasked GNN collapsed to ligand embedding cosine similarity of 0.999992, whereas distance-masked EGNN enforces geometric locality"
+    },
+    {
+      "claim": "Classical fingerprint baselines fail (r ~ 0.07) under double held-out split while StableEGNN generalizes (r = 0.566)",
+      "artifact": "experiments/exp04_double_holdout/metrics.json"
+    }
+  ],
+  "open_experiments": [
+    "Execute full 3-seed evaluation of classical baselines (MorganMLP, ConcatMLP, SimpleGNN) on the exact same 4,641 PDBbind splits as V2 for direct statistical comparison table",
+    "Run inference ablation testing: coordinate zeroing and pocket distance cutoff perturbation on the trained V2 checkpoint",
+    "Replace web UI funnel.py mocked Vina line 243 with stage_7_vina.py real subprocess call",
+    "Conduct screening run yielding true VERIFIED leads (relaxing Vina or divergence gates to capture >0 hits for discovery tables)"
+  ]
+}

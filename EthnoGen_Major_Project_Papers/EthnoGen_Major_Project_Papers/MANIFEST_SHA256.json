@@ -1,0 +1,516 @@
+{
+  "generated": "2026-10-01",
+  "root": "EthnoGen_Major_Project_Papers",
+  "files": [
+    {
+      "path": "ARCHIVE_SUMMARY.json",
+      "size_bytes": 594,
+      "sha256": "7cccd03ed9576ad8b1f482ffa33e2a1b879429913e6fe3fa40e233f2966cfb78"
+    },
+    {
+      "path": "EthnoGen_Final/README.md",
+      "size_bytes": 922,
+      "sha256": "423c7418663497a728c289ef465e5ddaa24a4a92a69be05005aa2350d882758d"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/CHATGPT_FINAL.md",
+      "size_bytes": 18140,
+      "sha256": "14c13b80c7cf41bc35e90ebb7dfd617b0b8522884150f9c69d32e8aad79020b0"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/active_learning.csv",
+      "size_bytes": 135,
+      "sha256": "77dc223b6344b29dc0e17d531146f63de8256ad584b8423f306dce52b8106c56"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/claim_status.csv",
+      "size_bytes": 466,
+      "sha256": "73b12fdcaa053b0afcdefa7f71e48179b48a61fb68204f8ea1c4b68ce8d0f533"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/environment.json",
+      "size_bytes": 346,
+      "sha256": "8b469013ab6a4873f292ff9e00f3a22228fc0bbae4410f8a9bf467b85a2152bd"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/f24cf743-6598-4b72-a509-6d4d96650cb8.md",
+      "size_bytes": 26228,
+      "sha256": "8aa34440ddfb4cc96e8020c2701b5c01ce66c42140de49d6da98665a40a23398"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/inventory.csv",
+      "size_bytes": 305,
+      "sha256": "db21dbbf0cd4173699893c86cbe7b94b2504a3d236425f794300a7d25b97c734"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/pilot_funnel.csv",
+      "size_bytes": 205,
+      "sha256": "1594efe2b13074fd8c4fa0d67542035c4694634c9bde48bbdc5b4e050fc25dfd"
+    },
+    {
+      "path": "EthnoGen_Final/evidence/target_specific_status.csv",
+      "size_bytes": 232,
+      "sha256": "1168d3e1554d94b9d744ef0a47b7c9f917f9d8c664926edd91596c9e891edf74"
+    },
+    {
+      "path": "EthnoGen_Final/history/EthnoGen.tex",
+      "size_bytes": 27336,
+      "sha256": "459d423f0eff6b980e46f1742c7f714d4d1f6a8f5add73c4b21cf1f53ad49d4c"
+    },
+    {
+      "path": "EthnoGen_Final/history/EthnoGen_Nexus_Draft.tex",
+      "size_bytes": 23117,
+      "sha256": "e1a2c2dca782b4d11eae284d505b1a69c8f8a8d72429ff06d70e061556d34fa1"
+    },
+    {
+      "path": "EthnoGen_Final/history/EthnoGen_Nexus_Revised_Draft.tex",
+      "size_bytes": 27493,
+      "sha256": "cd339abccd03159d79ea472dbc87811904ace222400efa134f1c9b914133263b"
+    },
+    {
+      "path": "EthnoGen_Final/history/EthnoGen_final_author_edited.tex",
+      "size_bytes": 27261,
+      "sha256": "e77c6c6c9d53a05cba2358c2da1eaf6c7344ae1ee364d6e920cb57cce2a1f26f"
+    },
+    {
+      "path": "EthnoGen_Final/history/EthnoGen_final_fixed.tex",
+      "size_bytes": 27712,
+      "sha256": "fabc00e040703c363d90ea8551c4e2180d78f82d51fc9da523b82b09f3de7913"
+    },
+    {
+      "path": "EthnoGen_Final/paper/EthnoGen_Final.tex",
+      "size_bytes": 28119,
+      "sha256": "b004adc27c7f4804e84c5a9afc29f51122536cb989e83558426f905e881bd684"
+    },
+    {
+      "path": "EthnoGen_Final/paper/README.md",
+      "size_bytes": 282,
+      "sha256": "27d79c8dc6a0270cddc931e27b406a0929533c3301f37772a060c23ea83cecd3"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/SOURCE_NOTE.md",
+      "size_bytes": 514,
+      "sha256": "b0332e324de063e5d032effbf9f0c51e77e13e26044d64e54a3035e908e07f92"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_active_learning.pdf",
+      "size_bytes": 50640,
+      "sha256": "cbaf3ccfda50858db3d3eff49cae7d5617253b6f06cf98031f9710f90df1a798"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_active_learning.png",
+      "size_bytes": 44708,
+      "sha256": "df4013ff9094862b971f5d0cb6ec9f571981360336f6e6e39f450b87cd9120b7"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_architecture.pdf",
+      "size_bytes": 79530,
+      "sha256": "2eca84b81060b3f388741071ff5807790003029576259c0553fd83bf8db439d4"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_architecture.png",
+      "size_bytes": 80807,
+      "sha256": "0ff0dd57d8d00a214b2e04dd506366ea0b172df1849ebfb5a601659fdb0cd47b"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_benchmark_mae.pdf",
+      "size_bytes": 49896,
+      "sha256": "3fab61d8c2282cb1f7fd7d72388b557fed7c7d33860b59a8d27a01b7770f3333"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_benchmark_mae.png",
+      "size_bytes": 22488,
+      "sha256": "c226917bc34245caa7cc9ff38eb541d25184563d426677c54c7b81099f1aa177"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_collapse.pdf",
+      "size_bytes": 57848,
+      "sha256": "69ec14b240c972148e205276703f5d720f4eb78fe9627905b8ba6cea27d35b73"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_collapse.png",
+      "size_bytes": 39013,
+      "sha256": "66a47df825725d8c680faa84d1793f70d5f0df8b4ed352736db850c6b91826c4"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_funnel_predocking.pdf",
+      "size_bytes": 54679,
+      "sha256": "02e071fdcc896f6b2e4551c141260f43beac74a238ba910740ec4142eea742ba"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_funnel_predocking.png",
+      "size_bytes": 42560,
+      "sha256": "a6b7d7346fd5c2fac6ab8baa38ea1ec398512fdadbda67b07c5b6d684e5e2e7a"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_noise.pdf",
+      "size_bytes": 45342,
+      "sha256": "dff0c2e3755726db952830f40fd1a2b106bbc18fe7e924bad974967248fcee37"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_noise.png",
+      "size_bytes": 24331,
+      "sha256": "b264eba81339e6f6c8ac5c22343f66ef66cd38970ab0677f931b07028ec3f0b9"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_parity.pdf",
+      "size_bytes": 60687,
+      "sha256": "7382d62789709ac4139725735307a9d8cef092f5261342aca092f9835674c206"
+    },
+    {
+      "path": "EthnoGen_Final/paper/figures/fig_parity.png",
+      "size_bytes": 84847,
+      "sha256": "17dad3430b8a520f8aa02415dbdf7cfd2ee94d12c0532eff560bb474621b7619"
+    },
+    {
+      "path": "EthnoGen_Final/paper/tables/active_learning.tex",
+      "size_bytes": 378,
+      "sha256": "b232ac82db61b19f0536d1b88d39ea6997ef1a2f5856f49cbdc3b24ec3fe00d8"
+    },
+    {
+      "path": "EthnoGen_Final/paper/tables/benchmark.tex",
+      "size_bytes": 1134,
+      "sha256": "301caf3ceafad36ef4a41191ede149a79e5960b5bfb5d1b0f2fb0475348ab600"
+    },
+    {
+      "path": "EthnoGen_Final/paper/tables/cutoff.tex",
+      "size_bytes": 488,
+      "sha256": "3821b3040efdd9fc1f20fe9ef18cd62fef0a48cfe90e5117007edc3373e471b1"
+    },
+    {
+      "path": "EthnoGen_Final/paper/tables/dataset_audit.tex",
+      "size_bytes": 491,
+      "sha256": "71c2540914329361186c664fdd77a8b18a6165e8e759a3cac12b8575d8e52185"
+    },
+    {
+      "path": "EthnoGen_Final/paper/tables/generalization.tex",
+      "size_bytes": 410,
+      "sha256": "df18a8e8cf0c680a45578902a80e212f00b1ac1f884bca687ac2916af9ab572e"
+    },
+    {
+      "path": "EthnoGen_Final/paper/tables/pipeline_stages.tex",
+      "size_bytes": 825,
+      "sha256": "25cd0f1c3285a1999d2061b4fc603fcf4c645fee80a4c2c8e578efe1be6618db"
+    },
+    {
+      "path": "EthnoGen_Final/pdf/EthnoGen_Final.pdf",
+      "size_bytes": 616963,
+      "sha256": "8b05848daeea624c35a400cfc633d46ee2dccf4ce17ceee23964fe7e00932e5c"
+    },
+    {
+      "path": "EthnoGen_Final/pdf/EthnoGen_Nexus_PreSubmission_Draft.pdf",
+      "size_bytes": 342613,
+      "sha256": "640a4e1661925fe6f332905f2209591c2df022c56cbdcbf96bcf4f09ffcd86a8"
+    },
+    {
+      "path": "EthnoGen_Final/pdf/EthnoGen_anonymous_crossref.pdf",
+      "size_bytes": 940969,
+      "sha256": "0c17f1d85116dc967d7267bc571e67ec6666b7eb788adc4da0d5a9eb1cec4c44"
+    },
+    {
+      "path": "EthnoGen_Final/pdf/EthnoGen_final_author_edited.pdf",
+      "size_bytes": 251124,
+      "sha256": "b8d4fb6f442e474defb3f796009d97a148faa9fd1275e5fad013800d85a64728"
+    },
+    {
+      "path": "EthnoGen_Final/pdf/EthnoGen_final_fixed.pdf",
+      "size_bytes": 1037585,
+      "sha256": "1d5db8205a53e21d54b060da69a5c79c36c6749918d36479e6a1c4740e3d7ab5"
+    },
+    {
+      "path": "EthnoGen_Final/pdf/EthnoGen_revised.pdf",
+      "size_bytes": 1038068,
+      "sha256": "a121f4201584f83396a38a649414abed163dbb1fd37243169dfa88689387e289"
+    },
+    {
+      "path": "EthnoGen_Final/reports/ACTIVE_LEARNING_REPORT.md",
+      "size_bytes": 621,
+      "sha256": "94cf25b4665bfabced78ab806399ec45cf4cdc8ffeaf29a09d940401ad4fd63d"
+    },
+    {
+      "path": "EthnoGen_Final/reports/BUILD_VERIFICATION.md",
+      "size_bytes": 414,
+      "sha256": "592bf2610361ea605a22ba2f87196e73549bf2f217d334cfc05e5ab13fdfe066"
+    },
+    {
+      "path": "EthnoGen_Final/reports/BUILD_pdflatex_pass1.log",
+      "size_bytes": 7517,
+      "sha256": "5e6d2a02d7f64ade60027a87382d375e17f8f927fc79a3e75f8f760880c4cda9"
+    },
+    {
+      "path": "EthnoGen_Final/reports/BUILD_pdflatex_pass2.log",
+      "size_bytes": 6401,
+      "sha256": "67c9a7b2f8bb267cb827ae1fa4ba7ad76762d3b176219e2e7dfdc6da5a42cae6"
+    },
+    {
+      "path": "EthnoGen_Final/reports/EVIDENCE_AND_REPRODUCIBILITY_REPORT.md",
+      "size_bytes": 1056,
+      "sha256": "c28a5b0f2dd14d661c85f293b9ee9236ed226346d13ec68dbf67830429fa2e78"
+    },
+    {
+      "path": "EthnoGen_Final/reports/LIMITATIONS_AND_OPEN_ITEMS.md",
+      "size_bytes": 511,
+      "sha256": "04d220b982d75a579629603f2e92f7401307be699d23379683e09518d9eb3bb8"
+    },
+    {
+      "path": "EthnoGen_Final/reports/PDF_INSPECT.txt",
+      "size_bytes": 2492,
+      "sha256": "7036d96094bf1c93dcf6e81da7229d56d1073759106c147841019c9a6d4f2c55"
+    },
+    {
+      "path": "EthnoGen_Final/reports/PDF_VISUAL_VERIFICATION.md",
+      "size_bytes": 295,
+      "sha256": "616ae195b45582b839f4fcc545dcbb05386c86a04a3cb4b6584b4bcd645ae41a"
+    },
+    {
+      "path": "EthnoGen_Final/reports/PIPELINE_AND_RESOURCE_REPORT.md",
+      "size_bytes": 684,
+      "sha256": "473de74be1c147b4eaa13510562475f98ec06596a6ac1d2b58de2d979a076f21"
+    },
+    {
+      "path": "EthnoGen_Final/reports/RECOVERY_STATUS.md",
+      "size_bytes": 733,
+      "sha256": "ed7d1c1cdad893ab354fc8111d1664f4c5a1ad33406d5e4bad9b366b9e6f8a86"
+    },
+    {
+      "path": "EthnoGen_Final/reports/TEST_RUN.log",
+      "size_bytes": 700,
+      "sha256": "528fd2a0023cbd1801bf360362a7a1d1044d4fc3f8164ddf349146db139c5459"
+    },
+    {
+      "path": "EthnoGen_Final/reports/TEST_RUN_FINAL.log",
+      "size_bytes": 813,
+      "sha256": "866c3104abf0c80d34258476d9c1d1f602e9ba5d6f954dc10abab03002e43f11"
+    },
+    {
+      "path": "EthnoGen_Final/tests/run_tests.py",
+      "size_bytes": 167,
+      "sha256": "47d72904170a23a61db3d2a41a961fa3e69d1efa164da5eb907a4233669dc979"
+    },
+    {
+      "path": "EthnoGen_Final/tests/test_package_integrity.py",
+      "size_bytes": 696,
+      "sha256": "70fd280550162fd773e0ec94355c50a2491291f521710530ebd0c4d18e9350c0"
+    },
+    {
+      "path": "EthnoGen_Final/tests/test_paper_crossref.py",
+      "size_bytes": 358,
+      "sha256": "5e5590469d1918ceb465f5219bfa16413ae94195a77b1c1e8ed0ca4dbae5c1b3"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 1053,
+      "sha256": "5ddd5391158ed8b6c46f68e9639353017a7980e17a5bd99eae150e9ccc3882d4"
+    },
+    {
+      "path": "StableEGNN_Final/README.md",
+      "size_bytes": 803,
+      "sha256": "7518a176676fbef12a616ca8dbefa84798a242f560afc394fccac926373c576b"
+    },
+    {
+      "path": "StableEGNN_Final/evidence/benchmark_metrics.csv",
+      "size_bytes": 755,
+      "sha256": "499cc30e6edc1871bcb591d4cc14a8aae4945c00568d029bed2f2a3e9a5e1335"
+    },
+    {
+      "path": "StableEGNN_Final/evidence/claim_ledger.csv",
+      "size_bytes": 735,
+      "sha256": "31080a5be128d3070a9f4539bacbdb0b1075e6eb90c8b36f3c9be5e86b74276b"
+    },
+    {
+      "path": "StableEGNN_Final/evidence/cutoff_sensitivity.csv",
+      "size_bytes": 243,
+      "sha256": "1445468e16277a80d5ea73b4f40dfa1f4d360efadb2a88c8d9980300760ae396"
+    },
+    {
+      "path": "StableEGNN_Final/evidence/generalization.csv",
+      "size_bytes": 201,
+      "sha256": "73d5a257553181e52b3839b6766d48e2023da004948d0754b3a340340c4f0ecb"
+    },
+    {
+      "path": "StableEGNN_Final/evidence/geometry_controls.csv",
+      "size_bytes": 376,
+      "sha256": "f483aac56c49af9980e171d71b2f61af94c5c4620eff48e25ca1a1a717bcd278"
+    },
+    {
+      "path": "StableEGNN_Final/evidence/reproducibility_config.json",
+      "size_bytes": 549,
+      "sha256": "75e365096c9ce2091f30ad114e5ca7f05021b38fbdaba8f13afcaa30fbb906f6"
+    },
+    {
+      "path": "StableEGNN_Final/evidence/split_manifest_summary.json",
+      "size_bytes": 357,
+      "sha256": "dab143a3f1a7bb0c46a3d981dce9f9b0ae7b2f376d179d77fd113ee7af062313"
+    },
+    {
+      "path": "StableEGNN_Final/history/StableEGNN_IJCNN2027_Overleaf_original.zip",
+      "size_bytes": 2151142,
+      "sha256": "1f7d5cdc229a9f5816e3637a50dfbd1a0ce09d67d0659fd80f16c7ee33c020a8"
+    },
+    {
+      "path": "StableEGNN_Final/history/StableEGNN_earlier_evidence_note.txt",
+      "size_bytes": 29155,
+      "sha256": "1fc5db77ced4f445d194a898e4f7d8f19701a5dfebef7970579e8f8475def399"
+    },
+    {
+      "path": "StableEGNN_Final/paper/README.md",
+      "size_bytes": 307,
+      "sha256": "3c89a79b42719861a8215e2960503d0aa408f5a235f9aec3e05afa54c2704cf7"
+    },
+    {
+      "path": "StableEGNN_Final/paper/StableEGNN_Final.tex",
+      "size_bytes": 23664,
+      "sha256": "148480a70ee19f70a72e13fee53adb6dff6ae5ec372fcd1ae122121b3664fcba"
+    },
+    {
+      "path": "StableEGNN_Final/paper/figures/fig0_pipeline.tex",
+      "size_bytes": 1242,
+      "sha256": "d3b0785874ba2ec373a54ab148f4f968089fa68bd6eab1e4e1d5e5785a530e41"
+    },
+    {
+      "path": "StableEGNN_Final/paper/figures/fig1_collapse.tex",
+      "size_bytes": 2049,
+      "sha256": "7e2115f0ef4f67ef00ea15121a4a5e97253b2cf9b3ea1aa9897e625196fe1084"
+    },
+    {
+      "path": "StableEGNN_Final/paper/figures/fig2_architecture.tex",
+      "size_bytes": 2328,
+      "sha256": "63a4671d3a84e658a3615cf3c82cde370c68a324e7e5d3cba26a0ecb389a8d2a"
+    },
+    {
+      "path": "StableEGNN_Final/paper/figures/fig3_parity_scatter.pdf",
+      "size_bytes": 39554,
+      "sha256": "3241fd0a3835919b87f0b3f02693b87f9d531d5d3bcc284efbcf163cbfe3370f"
+    },
+    {
+      "path": "StableEGNN_Final/paper/figures/fig4_noise_robustness.pdf",
+      "size_bytes": 19537,
+      "sha256": "5a24ac3b2023a495a9c29380c770dabf09e5beb25049094dffff0e20e0dfa2fa"
+    },
+    {
+      "path": "StableEGNN_Final/paper/references.bib",
+      "size_bytes": 4465,
+      "sha256": "7aca06f163cc2da82ec02765e43ea80c8359e2b05d552383570dd12e92300362"
+    },
+    {
+      "path": "StableEGNN_Final/paper/tables/table1_dataset.tex",
+      "size_bytes": 901,
+      "sha256": "26d9e33393eeae99d0dd3bc49768f1ac1fd0e0c74ab694332f122bdc1e4109ef"
+    },
+    {
+      "path": "StableEGNN_Final/paper/tables/table2_benchmark.tex",
+      "size_bytes": 1404,
+      "sha256": "bc497b300e98bf32a36ec4aa80ec36204f43bca11ca348d3a48bf67b4adfb894"
+    },
+    {
+      "path": "StableEGNN_Final/paper/tables/table3_generalization.tex",
+      "size_bytes": 729,
+      "sha256": "cd24753b8c063c6a3943ab82a68f52987137261b7f4b8846f7734c345a4908f4"
+    },
+    {
+      "path": "StableEGNN_Final/paper/tables/table4_cutoff.tex",
+      "size_bytes": 828,
+      "sha256": "8911a1a5158b2e85789de01bc75ef2032ef7e07e8a76339e0dc16b61ab4e5077"
+    },
+    {
+      "path": "StableEGNN_Final/paper/tables/table5_controls.tex",
+      "size_bytes": 921,
+      "sha256": "25cf3ca0d548a53c9c593f6e592fb3fda8d3b02e30b489199630ea4c9f57e7f9"
+    },
+    {
+      "path": "StableEGNN_Final/paper/tables/table6_training.tex",
+      "size_bytes": 505,
+      "sha256": "069fe1796f28aedd40aa7896e57ca045a1c76ca4666289335195a7523dd1faf7"
+    },
+    {
+      "path": "StableEGNN_Final/pdf/StableEGNN_Final.pdf",
+      "size_bytes": 360749,
+      "sha256": "7cc6eaf2c8a1ac8fc50344e70123dab959944e72c7bfe9234d01411354b605af"
+    },
+    {
+      "path": "StableEGNN_Final/pdf/StableEGNN_IJCNN2027_Submission.pdf",
+      "size_bytes": 360461,
+      "sha256": "12c3022de667b9cf45ac7c9ce3686c73c6e2891fd14c2e398ba0bbedada3adad"
+    },
+    {
+      "path": "StableEGNN_Final/pdf/StableEGNN_anonymous_crossref.pdf",
+      "size_bytes": 420394,
+      "sha256": "7c617fdf2709a670aa94849b7dcbf90f49f4cb6925024574458b60db49fd223c"
+    },
+    {
+      "path": "StableEGNN_Final/pdf/StableEGNN_paper_filled.pdf",
+      "size_bytes": 351694,
+      "sha256": "56e6c525beeda4f5d7d8cac2f40434d0bf48659f52bc9ba79d68054ed362b7c4"
+    },
+    {
+      "path": "StableEGNN_Final/reports/BUILD_VERIFICATION.md",
+      "size_bytes": 350,
+      "sha256": "67bfd1d2db50cff120322d05613e3fb89b009c550a870b3cb6f50805678c5318"
+    },
+    {
+      "path": "StableEGNN_Final/reports/BUILD_bibtex8.log",
+      "size_bytes": 348,
+      "sha256": "db617380adf294b819cced176a10ab361195bb0307ec1b980e82a66486d322d8"
+    },
+    {
+      "path": "StableEGNN_Final/reports/BUILD_pdflatex_pass3.log",
+      "size_bytes": 16333,
+      "sha256": "f3da063928a467cd3bbf80e7a74d65186308868d22c9344154225ea22a044206"
+    },
+    {
+      "path": "StableEGNN_Final/reports/DATASET_AND_SPLIT_AUDIT.md",
+      "size_bytes": 1396,
+      "sha256": "638b69f8bcfb22f5e8f0e98febd9a97335c2ef893c832e1d27774619aff8b1aa"
+    },
+    {
+      "path": "StableEGNN_Final/reports/LIMITATIONS_AND_OPEN_ITEMS.md",
+      "size_bytes": 519,
+      "sha256": "cc5872a9901aded926de4138a0da363594dfcda626ab4e3a2eb38a18a2229a72"
+    },
+    {
+      "path": "StableEGNN_Final/reports/PDF_VISUAL_VERIFICATION.md",
+      "size_bytes": 297,
+      "sha256": "e7c5b8d0dc55840ced5abcdb2cb902c5bc441eac676e351021fa23aa56cd1f4b"
+    },
+    {
+      "path": "StableEGNN_Final/reports/RECOVERY_STATUS.md",
+      "size_bytes": 663,
+      "sha256": "03112d9938742b3b72701573b2c6cb72f41f6db39922a665b4377f0b95a6e9f1"
+    },
+    {
+      "path": "StableEGNN_Final/reports/REPRODUCIBILITY_REPORT.md",
+      "size_bytes": 854,
+      "sha256": "194e34d86322bd3df8fd3f81c167690862d015ecbfc0fef841104140baa91a31"
+    },
+    {
+      "path": "StableEGNN_Final/reports/RESULTS_AND_METRICS_REPORT.md",
+      "size_bytes": 1093,
+      "sha256": "fbe46a70a6c129d1f39f437ee034422a3d927f05097dcfc6bb34361ff1bca6b7"
+    },
+    {
+      "path": "StableEGNN_Final/reports/TEST_RUN.log",
+      "size_bytes": 702,
+      "sha256": "c4a949ce4938d418d6bdaadd23923cbf57ca66cfb97a0dd15e53676d7dc691f0"
+    },
+    {
+      "path": "StableEGNN_Final/reports/TEST_RUN_FINAL.log",
+      "size_bytes": 819,
+      "sha256": "63b62529aa064d353a4a89edc7f4f652ba784c49262d25d8de3d556fb987dbcd"
+    },
+    {
+      "path": "StableEGNN_Final/tests/run_tests.py",
+      "size_bytes": 167,
+      "sha256": "47d72904170a23a61db3d2a41a961fa3e69d1efa164da5eb907a4233669dc979"
+    },
+    {
+      "path": "StableEGNN_Final/tests/test_package_integrity.py",
+      "size_bytes": 696,
+      "sha256": "70fd280550162fd773e0ec94355c50a2491291f521710530ebd0c4d18e9350c0"
+    },
+    {
+      "path": "StableEGNN_Final/tests/test_paper_crossref.py",
+      "size_bytes": 412,
+      "sha256": "3e15ebcd10ac621a276dde2035463f8af0dcd5c95a284d8e2b9d68afa533c202"
+    }
+  ]
+}

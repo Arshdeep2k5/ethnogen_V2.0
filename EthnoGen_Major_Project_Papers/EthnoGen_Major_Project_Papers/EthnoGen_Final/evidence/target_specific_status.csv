@@ -1,0 +1,3 @@
+artifact,publication_status,reason
+Experiment C target-specific leads,excluded,fallback score path and target-identity inconsistency
+Exhaustive docking efficiency claim,excluded,2,000 physical Vina calls not independently supported

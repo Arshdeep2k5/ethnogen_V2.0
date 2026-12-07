@@ -1,0 +1,213 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\newcommand{\pkd}{p\!K}
+\newcommand{\R}{\mathbb{R}}
+\hyphenation{protein-ligand}
+
+\begin{document}
+
+\title{Distance-Masked $\mathrm{E}(3)$-Equivariant Message Passing for Protein-Ligand Affinity Prediction Under Strict Structure-Aware Evaluation}
+
+\author{\IEEEauthorblockN{}}
+
+\maketitle
+
+\begin{abstract}
+Protein-ligand affinity prediction from three-dimensional co-crystal structures is vulnerable to shortcut learning and to representation collapse when protein pockets contain far more atoms than ligands. We investigate StableEGNN, an $\mathrm{E}(3)$-equivariant graph neural network that restricts protein-to-ligand message passing to atom pairs within a pre-specified 5\,\AA{} distance cutoff. We first audit the PDBbind v2020 refined set and retain 4,641 usable complexes from 5,316 indexed entries. Protein chains are grouped using deterministic $k$-mer-overlap clustering, ligand scaffolds are canonicalized with Bemis--Murcko representations, and a bipartite protein-group/scaffold graph is partitioned into 388 intact connected components, yielding a frozen 3,712/464/465 train/validation/test split with zero observed overlap in complexes, protein groups, or scaffolds. Across three fresh initializations, StableEGNN attains MAE $1.3067\pm0.0225$, Pearson $r=0.3488\pm0.0399$, and $R^2=0.0914\pm0.0450$ on the strict test set. Contact Random Forest remains stronger overall (MAE $1.2654$, $r=0.4605$), while StableEGNN has lower mean MAE than matched ligand-only and no-interaction neural controls. Dense unmasked cross-attention yields lower effective rank (3.62 versus 8.78) and higher pairwise cosine similarity (0.9975 versus 0.9545), consistent with stronger representation collinearity. Coordinate perturbation experiments show increasing prediction error with added Gaussian noise, while joint rigid transformations produce near-numerical invariance for 99.6\% of test complexes within $10^{-4}$. The results show that locality is a useful structural constraint, while strict evaluation substantially limits the apparent performance of affinity predictors.
+\end{abstract}
+
+\begin{IEEEkeywords}
+protein-ligand affinity, equivariant graph neural networks, geometric deep learning, representation collapse, scaffold-disjoint evaluation, protein-disjoint evaluation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Protein-ligand binding-affinity prediction is a central task in structure-based computational chemistry. PDBbind provides a widely used collection of experimentally measured affinities paired with three-dimensional complex structures~\cite{pdbbind2015,pdbbind2017}. Deep learning methods have explored voxelized complexes, molecular graphs, and geometric representations for this task~\cite{kdeep,pafnucy,volkov2022}. However, high performance under a random split does not necessarily imply transferable interaction learning. Chemical data sets can contain repeated scaffolds and closely related targets across partitions, creating routes for memorization~\cite{sieg2019,volkov2022}.
+
+A second concern arises when ligand atoms exchange information with large protein pockets. Dense cross-modal aggregation exposes each ligand atom to hundreds or thousands of protein atoms simultaneously. Such aggregation can behave like a strong averaging operation, reducing diversity in the resulting embeddings. We therefore study locality as a structural constraint on information flow rather than as a post-hoc regularizer.
+
+Our contributions are fourfold. First, we provide a reproducible structural audit and a strict protein/scaffold-disjoint evaluation protocol. Second, we investigate a distance-masked equivariant architecture, StableEGNN, with a fixed 5\,\AA{} interaction cutoff. Third, we quantify representation geometry and sensitivity to coordinate perturbations and rigid transformations. Fourth, we report the final benchmark transparently, including the fact that a classical contact-based random forest remains the strongest comparator on the strict split.
+
+A companion systems paper uses StableEGNN as the affinity-prioritization stage in a resource-constrained natural-product screening pipeline, providing downstream application context for the model studied here \cite{ethnogen2026}.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.97\textwidth}{!}{\input{figures/fig0_pipeline.tex}}
+\caption{End-to-end research pipeline. The final population is derived from the indexed PDBbind refined set, processed into real protein-chain groups and canonical ligand scaffolds, partitioned through a protein-group/scaffold bipartite graph, and evaluated with a frozen biological split.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Related Work}
+\textbf{Structure-based affinity prediction.} KDEEP and Pafnucy demonstrated that three-dimensional structure can be learned with convolutional or graph-based models~\cite{kdeep,pafnucy}. More recent analyses have shown that apparently strong deep models can depend heavily on similarities between training and test examples~\cite{volkov2022}.
+
+\textbf{Geometric learning.} E(n)-equivariant graph neural networks provide a computationally efficient way to preserve geometric symmetry in learned representations~\cite{egnn}. Related approaches include SE(3)-Transformers and geometric vector perceptrons for structured three-dimensional inputs~\cite{se3transformer,gvp}. StableEGNN retains the scalar/vector separation of equivariant message passing while introducing an explicit spatial constraint on cross-modal information flow.
+
+\textbf{Leakage-controlled evaluation.} Bias control and scaffold-aware evaluation are important in molecular machine learning~\cite{sieg2019,bemis1996}. We extend this idea by simultaneously separating ligand scaffolds and protein groups and by enforcing the separation through connected components of a bipartite interaction graph.
+
+\section{Dataset and Evaluation Protocol}
+\subsection{Dataset audit}
+We use the PDBbind v2020 refined set. The authoritative indexed population contains 5,316 complexes. A complete local audit found 4,641 complexes satisfying the final usability criteria and 675 exclusions. The exclusions were caused by ligand parsing or sanitization failures in the local processing pipeline. For each retained complex, the pipeline verifies the ligand structure, affinity label, protein structure, protein-chain sequence extraction, ligand-contacting chains, and canonical Bemis--Murcko scaffold.
+
+Protein chains are extracted directly from ATOM records. Contacting chains are defined by physical proximity: any protein chain with at least one atom within 5\,\AA{} of a ligand heavy atom is retained as relevant to the complex. This avoids assuming that a specific chain identifier, such as chain A, is always the binding partner. The final audit contains 7,881 extracted polypeptide chains and 2,016 unique Bemis--Murcko scaffold representations.
+
+\subsection{Protein grouping and split construction}
+Protein grouping uses deterministic single-linkage clustering based on $k$-mer overlap with $k=3$, similarity threshold 0.90, and coverage threshold 0.80. We intentionally describe this method as \emph{$k$-mer-overlap clustering}; it is not treated as a substitute for an explicit pairwise sequence-identity measurement. The procedure yields 1,510 protein groups.
+
+Ligand scaffolds are represented by canonical RDKit Bemis--Murcko scaffold strings. We then form a bipartite graph with protein-group nodes and scaffold nodes. Every usable complex contributes an edge between all relevant contacting protein groups and the complex's scaffold. Connected components are indivisible units because splitting a component could place a shared protein group or scaffold into more than one partition.
+
+\begin{algorithm}[t]
+\caption{Frozen biological split construction.}
+\label{alg:split}
+\begin{algorithmic}[1]
+\STATE Construct protein-group and scaffold nodes.
+\STATE Add one edge for every usable complex.
+\STATE Compute connected components of the bipartite graph.
+\STATE Sort components deterministically by identifier and size.
+\STATE Assign whole components to train, validation, and test with target ratios 0.80/0.10/0.10.
+\STATE Abort if any component is fragmented or any group appears in multiple partitions.
+\STATE Hash and freeze the resulting split manifest.
+\end{algorithmic}
+\end{algorithm}
+
+The final frozen split contains 3,712 training, 464 validation, and 465 test complexes across 388 connected components. Automated checks report zero overlap in complexes, protein groups, and scaffold hashes.
+
+\input{tables/table1_dataset.tex}
+
+\section{StableEGNN}
+\subsection{Input representation}
+Each ligand is represented as a molecular graph with covalent bonds, three-dimensional coordinates, and a 9-dimensional atom feature vector. Protein pockets are represented as three-dimensional point clouds with a 9-dimensional element-derived proxy feature vector. Both streams are projected to a hidden dimension of 64.
+
+\subsection{Equivariant message passing}
+The ligand encoder contains three residual equivariant layers. For bonded ligand atoms $i$ and $j$ we compute
+\begin{align}
+\mathbf{m}_{ij} &= \phi_m(\mathbf{h}_i,\mathbf{h}_j,\|\mathbf{x}_i-\mathbf{x}_j\|^2),\\
+\mathbf{x}'_i &= \mathbf{x}_i+\sum_{j\in\mathcal{N}(i)}(\mathbf{x}_i-\mathbf{x}_j)\tanh\!\left(\phi_x(\mathbf{m}_{ij})\right),\\
+\mathbf{h}'_i &= \mathbf{h}_i+\phi_h\!\left(\mathbf{h}_i,\sum_{j\in\mathcal{N}(i)}\mathbf{m}_{ij}\right).
+\end{align}
+The use of squared distances and relative coordinate differences preserves equivariance under rigid transformations and atom permutations~\cite{egnn}.
+
+\subsection{Distance-masked cross-modal interaction}
+After ligand encoding, ligand atom $i$ receives protein messages only from the local neighborhood
+\begin{equation}
+\mathcal{P}_i = \left\{k: d_{ik}=\|\mathbf{x}_i-\mathbf{p}_k\|\le r\right\},
+\end{equation}
+with primary cutoff $r=5$\,\AA{}. The update is
+\begin{equation}
+\mathbf{h}''_i=\mathbf{h}_i+\phi_u\!\left(\mathbf{h}_i,\sum_{k\in\mathcal{P}_i}\phi_c(\mathbf{h}_i,\mathbf{g}_k,d_{ik})\right).
+\end{equation}
+Protein atoms are not updated. The interaction operator uses a hard distance mask and sum aggregation rather than softmax attention. Setting $r\rightarrow\infty$ defines the dense unmasked diagnostic, while removing protein messages defines the no-interaction control.
+
+\subsection{Readout and training}
+Ligand states are mean-pooled and passed through a $64\rightarrow32\rightarrow1$ affinity head. The final StableEGNN contains 119,809 trainable parameters after removal of an unused auxiliary head. We minimize mean squared error with Adam using learning rate $3\times10^{-4}$, weight decay $10^{-5}$, batch size 32, and a fixed 25-epoch budget. Seeds 42, 43, and 44 begin from fresh random initialization and use the same frozen double-disjoint split.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.97\textwidth}{!}{\input{figures/fig2_architecture.tex}}
+\caption{StableEGNN architecture. Three equivariant ligand layers encode the molecular graph; protein pocket atoms are projected to the same hidden dimension; ligand atoms then receive only distance-masked protein messages. The 5\,\AA{} mask constrains cross-modal information flow before ligand pooling and affinity prediction.}
+\label{fig:architecture}
+\end{figure*}
+
+\section{Experiments and Results}
+\subsection{Main benchmark}
+Table~\ref{tab:benchmark} summarizes the frozen double-disjoint test set. Contact Random Forest has the strongest overall benchmark performance with MAE 1.2654 and Pearson $r=0.4605$. StableEGNN reaches MAE $1.3067\pm0.0225$, Pearson $r=0.3488\pm0.0399$, Spearman $\rho=0.3575\pm0.0299$, and $R^2=0.0914\pm0.0450$. Its three-seed mean has lower MAE than the ligand-only and no-interaction neural controls, although the magnitude of that advantage is modest and Seed 44 slightly exceeds the no-interaction baseline.
+
+\input{tables/table2_benchmark.tex}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_parity_scatter.pdf}
+\caption{Predicted versus experimental affinity for StableEGNN on the frozen double-disjoint test set. The left panel shows Seed 42 and the right panel shows the averaged-prediction diagnostic supplied with the final evidence package.}
+\label{fig:parity}
+\end{figure}
+
+\subsection{Generalization gradient}
+We next compare independently trained models under four split regimes: a plain complex-level random split, protein-group-disjoint evaluation, scaffold-disjoint evaluation, and the frozen double-disjoint protocol. Pearson $r$ decreases from 0.5745 to 0.4916, 0.4335, and 0.3920, while $R^2$ decreases from 0.3272 to 0.2389, 0.1456, and 0.1394. MAE is non-monotonic (1.2070, 1.2271, 1.3384, 1.2843), showing that correlation-based generalization measures and absolute-error behavior need not agree under changing test distributions.
+
+\input{tables/table3_generalization.tex}
+
+\subsection{Cutoff sensitivity}
+The 5\,\AA{} cutoff was fixed before this ablation. Across tested radii of 3--8\,\AA{}, performance peaks post hoc at 6\,\AA{} (MAE 1.2831, Pearson $r=0.4009$). The 5\,\AA{} primary model obtains MAE 1.3024 and $r=0.3481$ in this sensitivity experiment. We therefore interpret 6\,\AA{} as a sensitivity-sweep peak rather than as a replacement for the pre-specified primary architecture.
+
+\input{tables/table4_cutoff.tex}
+
+\subsection{Representation collapse}
+The dense unmasked control produces a substantially more collinear embedding geometry than the masked model. Effective rank is 3.62 for the unmasked condition versus 8.78 for the 5\,\AA{} model, while mean pairwise cosine similarity is 0.9975 versus 0.9545. These diagnostics indicate relative mitigation of representation collapse under local message passing; they do not imply a full-rank or isotropic representation.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig1_collapse.tex}
+\caption{Representation-collapse schematic with measured effective-rank and cosine-similarity values from the final diagnostic.}
+\label{fig:collapse}
+\end{figure}
+
+\subsection{Geometry and invariance controls}
+Table~\ref{tab:geometry} reports the retained coordinate-control experiments. Gaussian coordinate noise causes rapidly increasing prediction error, from MAE 1.3257 at $\sigma=0.1$\,\AA{} to 11.1020 at $\sigma=2.0$\,\AA{}. Joint rigid transformations yield a median prediction difference of $1.91\times10^{-6}$ and 99.6\% of test complexes within $10^{-4}$. Two boundary-sensitive complexes exceed this numerical threshold because a hard 5\,\AA{} cutoff can change an interaction edge when an interatomic distance lies at the floating-point boundary.
+
+\input{tables/table5_controls.tex}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4_noise_robustness.pdf}
+\caption{Prediction-error sensitivity to Gaussian coordinate noise. The figure reports the measured response of StableEGNN as coordinate perturbations increase.}
+\label{fig:noise}
+\end{figure}
+
+\section{Statistical Analysis and Error Characterization}
+The three-seed mean and standard deviation quantify run-to-run optimization variability. Independently, the test-set uncertainty analysis resamples the 314 disjoint test connected components 10,000 times. The resulting MAE 95\% confidence interval is $[1.2361,1.4468]$. Because the bootstrap operates on component-level prediction aggregates while the mean $\pm$ SD summarizes three separate training runs, the two summaries answer different questions and are reported separately.
+
+For completeness, the reported regression metrics are computed directly from the frozen per-complex predictions. Let $y_i$ and $\hat{y}_i$ denote the experimental and predicted affinity for test complex $i$. We use
+\begin{align}
+\mathrm{MAE} &= \frac{1}{N}\sum_i |y_i-\hat{y}_i|,\\
+\mathrm{RMSE} &= \sqrt{\frac{1}{N}\sum_i (y_i-\hat{y}_i)^2},
+\end{align}
+with Pearson and Spearman correlations computed over the same test rows and $R^2$ defined relative to the test-set mean. This common prediction table is also the source for the parity plots and error analyses, preventing discrepancies caused by separately reconstructed aggregates.
+
+The per-complex error analysis further stratifies predictions by affinity quartile and ligand heavy-atom count. These analyses are retained in the evidence package for supplementary inspection rather than being used to select or modify the final split.
+
+\subsection{Reproducibility controls}
+The final training protocol is frozen across the three primary runs (Table~\ref{tab:training}). Every run starts from fresh random initialization and reads the same hashed split manifest. Checkpoint metadata records the model configuration, training seed, split hash, and parameter initialization hash. This separates run-to-run optimization variance from changes in the population used for training and testing. No test-set result is used to alter the frozen partition or the primary 5\,\AA{} architecture.
+
+\input{tables/table6_training.tex}
+
+The evaluation pipeline also records per-complex predictions rather than only aggregate scores. This permits the same frozen outputs to support confidence intervals, error stratification, parity plots, and supplementary analyses without rerunning the model. The distinction between predictive performance, representation diagnostics, and geometric invariance is preserved throughout: none of the latter is used to tune the test-set result.
+
+\section{Discussion}
+The final results support four observations. First, strict structure-aware evaluation is substantially harder than a conventional random split: correlation and explained-variance metrics fall steadily as protein and scaffold overlap are removed. Second, the locality constraint changes the geometry of learned representations, with higher effective rank and lower pairwise collinearity than dense unmasked cross-attention. Third, the improvement over matched uncoupled neural controls is modest, and a classical contact-based random forest remains stronger on the final strict benchmark. Fourth, the spread across the four split regimes shows that the evaluation protocol itself is a major determinant of reported affinity-prediction performance.
+
+The generalization gradient should not be interpreted as a causal decomposition of protein versus ligand effects. Each regime is a separately trained model with its own training population, so changes in both the learned parameters and the test distribution contribute to the observed differences. The result is instead evidence that increasingly restrictive structural separation produces lower rank-based correlation and explained variance in this dataset.
+
+The cutoff sweep also illustrates why the primary architecture should not be selected retrospectively. The 5\,\AA{} model was fixed before the ablation, whereas 6\,\AA{} gives the strongest post hoc result. This distinction is important for reproducibility: a post hoc sensitivity peak is evidence about model behavior across radii, not a justification for silently replacing the pre-specified model. Likewise, the coordinate experiments demonstrate dependence on geometry but do not by themselves establish that every learned interaction corresponds to a physically correct energetic contribution.
+
+An important implication is that architectural locality and benchmark difficulty address different failure modes. A local mask restricts which protein atoms can influence a ligand atom, but it does not make affinity prediction easy once repeated targets and chemotypes are removed from the test distribution. The strong performance of Contact RF reinforces this distinction: useful contact statistics can remain predictive even when more expressive geometric models face the same structural shift.
+
+The representation diagnostics should therefore be read as mechanistic evidence supporting the design hypothesis rather than as a claim that locality solves generalization. The final experiments show a consistent relationship between stricter structural separation, lower rank-based correlation, and greater sensitivity to changes in the learned geometric input, but they do not identify a unique physical explanation for every prediction.
+
+\subsection{Threats to validity and interpretation}
+The comparison between StableEGNN and Contact RF is informative but does not isolate a universal advantage of one representation class over another. Contact RF uses hand-designed contact statistics together with ligand fingerprints and may therefore exploit robust low-dimensional summaries that are particularly effective under structural shift. Conversely, StableEGNN is intentionally constrained to a compact atom-level representation. The final benchmark should consequently be read as a controlled comparison of the implemented representations, not as a universal ranking of machine-learning paradigms.
+
+The representation-collapse experiment has a similarly specific scope. Effective rank and cosine similarity characterize the geometry of the learned pooled embeddings; they do not identify the physical energy landscape or establish that a particular embedding direction is causally responsible for a prediction. The stronger alignment observed for the dense control is nevertheless consistent with the design hypothesis that unrestricted cross-modal aggregation can reduce representation diversity when protein pockets are much larger than ligand graphs.
+
+\section{Limitations}
+This study uses one curated benchmark and therefore inherits the composition and assay heterogeneity of PDBbind. The protein grouping method is deterministic $k$-mer-overlap clustering rather than a full pairwise sequence-alignment pipeline, so alternative biological relatedness definitions could change the grouping. The model uses crystallographic bound poses and a compact atom-level feature representation; performance on docked or predicted poses and with richer residue-level features remains untested. Finally, the present results establish benchmark behavior and geometric diagnostics, not thermodynamic correctness, wet-lab efficacy, or prospective drug-discovery utility.
+
+\section{Conclusion}
+StableEGNN provides a locality-constrained equivariant formulation for protein-ligand affinity prediction and a reproducible framework for studying representation collapse under strict evaluation. The final evidence shows that strict protein/scaffold separation reduces apparent predictive correlation, that local distance masking mitigates embedding collinearity relative to dense unmasked interaction, and that a contact-based classical baseline remains competitive. These results motivate further work on richer protein representations, stronger biological grouping, and more diverse out-of-distribution benchmarks.
+
+\section*{Acknowledgment}
+Generative AI tools were used for portions of the prose and caption drafting in Sections I--IX, figure/table preparation, and LaTeX document preparation. These tools included OpenAI ChatGPT, Anthropic Claude, and Google Gemini~\cite{openai_chatgpt,anthropic_claude,google_gemini}; their use was limited to drafting and document preparation, while the authors reviewed and verified the scientific analysis, numerical results, references, and final presentation.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

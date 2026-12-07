@@ -1,14 +1,30 @@
 import os
+import argparse
+from pathlib import Path
 import torch
 import torch.nn as nn
 from torch.optim import Adam
 import pandas as pd
 import numpy as np
 from rdkit import Chem
-from torch_geometric.data import DataLoader, Data
+from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
 from ethnogen_nexus.models.stable_egnn import StableEGNN
 from ethnogen_nexus.models.classifiers import get_atom_features
 from ethnogen_nexus.core.config import MODELS_CACHE_DIR, CLEANED_TARGETS_DIR
+
+PROTECTED_CHECKPOINT_NAME = "stable_egnn_v2.pt"
+DEFAULT_CANDIDATE_NAME = "stable_egnn_v2_candidate.pt"
+
+
+def resolve_output_path(out_path=None, overwrite_checkpoint: bool = False) -> Path:
+    """Default to the candidate file; refuse to clobber the production checkpoint unless explicitly allowed."""
+    out_path = Path(out_path) if out_path else Path(MODELS_CACHE_DIR) / DEFAULT_CANDIDATE_NAME
+    if out_path.name == PROTECTED_CHECKPOINT_NAME and out_path.exists() and not overwrite_checkpoint:
+        raise FileExistsError(
+            f"Refusing to overwrite existing {out_path}. Pass --overwrite-checkpoint to allow this."
+        )
+    return out_path
 
 def extract_protein_features(pdb_path: str, ligand_coords: np.ndarray, cutoff: float = 10.0):
     """
@@ -65,7 +81,8 @@ def build_ligand_graph(smiles: str):
     edge_index = torch.tensor(edges, dtype=torch.long).t().contiguous() if edges else torch.zeros((2, 0), dtype=torch.long)
     return Data(x=x, pos=pos, edge_index=edge_index), pos.numpy()
 
-def train_stable_egnn():
+def train_stable_egnn(out_path=None, overwrite_checkpoint: bool = False):
+    out_path = resolve_output_path(out_path, overwrite_checkpoint)
     print("[EGNN TRAINER] Initializing Training Sequence for StableEGNN (9-dim)...")
     
     # 1. Load PDBbind dataset
@@ -113,13 +130,14 @@ def train_stable_egnn():
             y = torch.tensor([true_pkd], dtype=torch.float32, device=device)
             
             optimizer.zero_grad()
-            pred_pkd, _ = model(
+            out = model(
                 x=ligand_data.x, 
                 pos=ligand_data.pos, 
                 edge_index=ligand_data.edge_index,
                 x_protein=x_protein, 
                 pos_protein=pos_protein
             )
+            pred_pkd = out[0] if isinstance(out, tuple) else out
             
             loss = criterion(pred_pkd, y)
             loss.backward()
@@ -135,9 +153,14 @@ def train_stable_egnn():
         print(f"==== Epoch {epoch+1}/{epochs} Complete | Avg Loss: {avg_loss:.4f} ====")
         
         # Save Checkpoint
-        out_path = MODELS_CACHE_DIR / "stable_egnn_v2.pt"
+        os.makedirs(out_path.parent, exist_ok=True)
         torch.save(model.state_dict(), out_path)
         print(f"Saved Checkpoint to {out_path}")
 
 if __name__ == "__main__":
-    train_stable_egnn()
+    parser = argparse.ArgumentParser(description="Train StableEGNN on PDBbind.")
+    parser.add_argument("--output", default=None, help="Output path (default: models_cache/stable_egnn_v2_candidate.pt)")
+    parser.add_argument("--overwrite-checkpoint", action="store_true",
+                        help="Allow overwriting an existing models_cache/stable_egnn_v2.pt")
+    args = parser.parse_args()
+    train_stable_egnn(args.output, args.overwrite_checkpoint)

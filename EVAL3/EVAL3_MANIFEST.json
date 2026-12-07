@@ -1,0 +1,32 @@
+{
+  "audit_timestamp": "2026-09-24T21:18:40",
+  "environment": {
+    "python": "3.11.9",
+    "os": "win32"
+  },
+  "git_state": {
+    "head": "fdd0e5a1a6d6fd4c19d9a09f323ce9d82a6ab4ca",
+    "branch": "main"
+  },
+  "dataset": {
+    "name": "PDBbind v2020 Refined Set",
+    "total_complexes": 4641,
+    "metadata_hash": "18ec0b7d590d498cd7e660ec1e02149f6509df8fcc9ebaabe93508ff450dcb82"
+  },
+  "splits": {
+    "type": "Double-disjoint Bipartite Component Split",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "integrity_status": "PASS"
+  },
+  "primary_results": {
+    "seed_42_mae": 1.0287,
+    "seed_43_mae": 1.1385,
+    "seed_44_mae": 1.0151,
+    "mean_mae": 1.0608
+  },
+  "publication_ready": "YES"
+}

@@ -1,0 +1,150 @@
+\documentclass[lettersize,journal]{IEEEtran}
+\usepackage{amsmath,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+
+\begin{document}
+
+\title{Distance-Masked SE(3)-Equivariant Graph Neural Networks Prevent Representation Collapse in Structure-Based Protein-Ligand Affinity Prediction}
+
+\author{Arshdeep Singh and Co-Authors
+\thanks{Manuscript received September 27, 2026. All source code, frozen splits, models, and reproducible evidence artifacts are available in the public repository.}
+}
+
+\markboth{IEEE Transactions on Neural Networks and Learning Systems,~Vol.~XX, No.~X, September~2026}%
+{Singh \MakeLowercase{\textit{et al.}}: Distance-Masked SE(3)-Equivariant Graph Neural Networks for Protein-Ligand Binding Affinity}
+
+\maketitle
+
+\begin{abstract}
+Predicting protein-ligand binding affinity directly from 3D co-crystal structures requires modeling physical interactions without suffering from representation collapse or geometric overfitting. In this work, we demonstrate that unconstrained dense cross-attention between ligand atoms and large protein pockets causes severe dimensional collapse, reducing the effective rank of learned representations from 8.8 to 3.6 and driving pairwise embedding cosine similarities to 0.9975. To resolve this failure mode, we investigate StableEGNN, an $\mathrm{SE}(3)$-equivariant graph neural network equipped with physical 5\,\AA\ distance-masked cross-attention. We benchmark StableEGNN on the PDBbind v2020 refined set (5,316 indexed complexes; 4,641 audited usable complexes) partitioned under a rigorous, frozen double-disjoint split (disjoint in both protein homology clusters at 90\% $k$-mer overlap and ligand Bemis-Murcko scaffolds across 388 connected components). Across three independently initialized training runs starting from fresh random weights, StableEGNN achieves a mean test MAE of 1.3067 $\pm$ 0.0225 and Pearson correlation $r = 0.3488 \pm 0.0399$ ($R^2 = 0.0914 \pm 0.0450$). While Contact Random Forest remains the strongest classical baseline on this challenging split ($\text{MAE} = 1.2654, r = 0.4605$), the three-seed StableEGNN mean achieves lower error than ligand-only ($\text{MAE} = 1.3358$) and non-interacting ($\text{MAE} = 1.3281$) neural controls. Component-clustered bootstrap resampling over the 314 disjoint test components ($N = 10,000$) establishes a 95\% confidence interval for ensemble MAE of $[1.2361, 1.4468]$. Geometric controls confirm near-numerical $\mathrm{SE}(3)$-invariance (median $\Delta = 1.91 \times 10^{-6}$; 99.6\% of test complexes exhibiting $\Delta \le 10^{-4}$) alongside strong sensitivity to sub-Angstrom coordinate perturbations.
+\end{abstract}
+
+\begin{IEEEkeywords}
+$\mathrm{SE}(3)$-Equivariance, Equivariant Graph Neural Networks, Protein-Ligand Binding Affinity, Representation Collapse, Bipartite Graph Partitioning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{tructure-based} drug design fundamentally relies on accurately scoring and ranking the binding affinity of small-molecule ligands against macromolecular target receptors. While classical empirical and physics-based scoring functions capture steric complementarity and electrostatics, geometric deep learning has emerged as a promising paradigm to learn non-linear energetic potentials directly from 3D atomic coordinates.
+
+However, structure-based affinity prediction suffers from two major methodological challenges:
+\begin{enumerate}
+    \item \textbf{Representation Collapse in Dense Cross-Attention}: Protein pockets typically contain hundreds to thousands of heavy atoms. Computing unconstrained dense cross-attention between a ligand (tens of atoms) and all pocket atoms causes the cross-attention aggregation to act as a global averaging operator, collapsing the learned node representations into a single degenerate axis.
+    \item \textbf{Data Leakage via Confounded Splits}: Standard random partitioning allows complexes with nearly identical protein sequences or identical ligand chemical scaffolds to appear in both training and test sets. Under double-disjoint biological splits, classical surface-contact models remain remarkably competitive, highlighting the difficulty of generalizable 3D geometric learning.
+\end{enumerate}
+
+To address these challenges, this paper investigates \textbf{StableEGNN}, a distance-masked $\mathrm{SE}(3)$-equivariant graph neural network, and analyzes the representation geometry and physical sensitivity of 3D interaction modeling under a frozen bipartite double-disjoint biological split.
+
+\begin{figure}[h]
+    \centering
+    \input{figures/fig1_collapse.tex}
+    \vspace{2mm} % Slight spacing adjustment
+    \caption{Conceptual diagram of representation collapse. (Left) Unconstrained dense cross-attention causes dimensional collapse as representations converge towards a single degenerate axis. (Right) 5\,\AA\ distance-masked cross-attention maintains diverse representations and higher effective rank.}
+    \label{fig:collapse}
+\end{figure}
+
+\section{Related Work}
+Recent advances in geometric deep learning have proposed $\mathrm{SE}(3)$-equivariant graph neural networks (EGNNs) for molecular property prediction~\cite{egnn}. However, graph networks often suffer from representation collapse or oversmoothing, where node embeddings converge to indistinguishable states~\cite{oversmoothing}. In structure-based affinity prediction, modeling the interactions between ligands and proteins is further complicated by evaluation leakage; strict spatial splits partitioning both protein homology and ligand chemical scaffolds~\cite{scaffold} are essential for measuring true generalization. Even advanced neural models often struggle to outperform classical machine learning approaches, such as Random Forests operating on structural contacts~\cite{rfscore}, on rigorously disjoint benchmarks.
+
+\section{Methods and Dataset Provenance}
+\subsection{Rigorous Dataset Audit and Usability Criteria}
+We perform a complete structural audit of the authoritative PDBbind v2020 refined set index (5,316 complexes)~\cite{pdbbind}. Each complex is subjected to strict physical parsing criteria: (1) validity of experimental affinity ($\mathrm{p}K_d/\mathrm{p}K_i$), (2) successful 3D SDF parsing and RDKit sanitization of the ligand, (3) extraction of Bemis-Murcko scaffolds~\cite{scaffold}, (4) extraction of all polypeptide sequences from ATOM records, and (5) spatial identification of contacting chains within 5\,\AA\ of any ligand heavy atom.
+
+As detailed in Table~\ref{tab:dataset_split}, exactly 675 complexes fail due to ligand sanitization issues, establishing an authoritative usable cohort of \textbf{4,641 complexes} ($4{,}641 + 675 = 5{,}316$) comprising 7,881 extracted polypeptide chains.
+
+\input{tables/table1_dataset.tex}
+
+\subsection{Protein Clustering and Bipartite Component Splitting}
+To eliminate homology and chemotype leakage:
+\begin{enumerate}
+    \item \textbf{Sequence Homology Grouping}: All 7,881 protein chains are clustered using deterministic $k$-mer overlap single-linkage ($k=3$, similarity threshold $\ge 0.90$, length coverage $\ge 0.80$). This partitions the chains into 1,510 deterministic homology groups.
+    \item \textbf{Bipartite Connected Components}: We construct a bipartite graph $G = (V_{\text{prot}} \cup V_{\text{scaf}}, E)$, where an edge connects a protein cluster to a Murcko scaffold hash for every usable complex. Finding connected components yields 388 isolated subgraphs.
+    \item \textbf{Frozen Greedy Allocation}: Connected components are assigned to Train (3,712), Validation (464), and Test (465) partitions without breaking any component. Automated fail-closed gates verify zero overlap ($\text{Train} \cap \text{Test} = \emptyset$) across complexes, protein groups, and ligand scaffolds (Manifest SHA256: \texttt{77a8e3a1...}).
+\end{enumerate}
+
+\subsection{StableEGNN Architecture and Statistical Protocol}
+StableEGNN operates on 3D point clouds with 9-dimensional node features for ligand atoms and 9-dimensional element proxy features for protein pocket atoms. Total trainable parameter count is \textbf{119,809}.
+To ensure rigorous statistical reporting, multi-seed metrics are expressed as $\text{Mean} \pm \text{SD}$ across three independent initializations (Seeds 42, 43, 44) to capture optimization variance. Test-set sampling uncertainty is independently estimated using component-clustered bootstrap resampling ($N = 10,000$ resamples over the 314 disjoint test components) on the ensemble predictions.
+
+\begin{figure*}[t]
+    \centering
+    \input{figures/fig2_architecture.tex}
+    \caption{StableEGNN architecture diagram. The network encodes 3D ligand graphs and protein point clouds using equivariant layers, applying physical distance masking ($d_{ik} \le 5$\,\AA) during cross-modal message passing to prevent representation collapse.}
+    \label{fig:architecture}
+\end{figure*}
+
+\section{Experimental Results}
+
+\subsection{Comparative Benchmark on Double-Disjoint Split}
+We benchmark StableEGNN against 8 baseline models trained on the exact same frozen double-disjoint split under identical training protocols (Table~\ref{tab:benchmark}).
+
+\input{tables/table2_benchmark.tex}
+
+Notably, Contact Random Forest achieves the strongest overall affinity prediction on this split ($\text{MAE} = 1.2654, r = 0.4605$). Among deep neural architectures, the three-seed StableEGNN mean ($\text{MAE} = 1.3067 \pm 0.0225$) shows an overall advantage over the matched uncoupled neural baselines (Ligand-only $\text{MAE} = 1.3358$; No-interaction $\text{MAE} = 1.3281$), indicating that physical distance-masked cross-attention captures beneficial interfacial geometric cues over non-interacting representations, although Seed 44 ($\text{MAE} = 1.3293$) is slightly above the No-interaction baseline.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig3_parity_scatter.pdf}
+    \caption{Parity plot of StableEGNN (Seed 42) predicted vs. experimental binding affinity ($\mathrm{p}K_d$/$\mathrm{p}K_i$) on the frozen double-disjoint test set ($N=465$).}
+    \label{fig:parity}
+\end{figure}
+
+\subsection{Generalization Gradient Analysis}
+We evaluate the performance of StableEGNN across four partitioning regimes of increasing biological difficulty (Table~\ref{tab:generalization_gradient}). Models for the Random, Protein-Disjoint, and Scaffold-Disjoint regimes were trained independently from fresh initialization on their respective partition schemes under identical hyperparameters, while the Double-Disjoint row corresponds to the primary frozen Seed-42 benchmark model.
+
+Pearson correlation $r$ ($0.5745 \to 0.4916 \to 0.4335 \to 0.3920$) and explained variance $R^2$ ($0.3272 \to 0.2389 \to 0.1456 \to 0.1394$) decrease monotonically as structural partitioning constraints become progressively stricter, while MAE exhibits a non-monotonic response ($1.2070 \to 1.2271 \to 1.3384 \to 1.2843$).
+
+\input{tables/table3_generalization.tex}
+
+\subsection{Physical Distance Cutoff Sensitivity}
+The pre-specified 5.0\,\AA\ interaction cutoff was frozen prior to ablation based on standard non-covalent physical contact radii. In the post hoc sensitivity ablation across $r_c \in \{3.0, 4.0, 5.0, 6.0, 8.0\}\,\text{\AA}$ on the double-disjoint benchmark (Table~\ref{tab:cutoff_ablation}), test ranking correlation peaked at 6.0\,\AA\ ($r = 0.4009, \rho = 0.4050, \text{MAE} = 1.2831$), while overly sparse (3.0\,\AA, $r = 0.2736$) and overly dense (8.0\,\AA, $r = 0.3682$) cutoffs degraded performance. The pre-specified 5.0\,\AA\ architecture achieves solid generalization ($r = 0.3481, \text{MAE} = 1.3024$) while maintaining compact graph connectivity (421.0 interaction pairs/complex vs 898.8 at 6.0\,\AA).
+
+\input{tables/table4_cutoff.tex}
+
+\subsection{Representation Collapse Analysis}
+To investigate the geometric mechanism of distance masking, we extract post-pooling node embeddings ($N=465$) for the 5\,\AA\ masked model and an unmasked dense cross-attention control:
+\begin{itemize}
+    \item \textbf{Effective Rank}: Distance masking substantially increases effective rank to \textbf{8.78}, compared to \textbf{3.62} in the unmasked control.
+    \item \textbf{Cosine Similarity}: Unmasked pairwise cosine similarities concentrate heavily at \textbf{0.9975} (std = 0.0012), indicating strong collinear alignment across samples. Distance masking mitigates pairwise collinearity to a mean of \textbf{0.9545}.
+\end{itemize}
+
+\subsection{3D Coordinate Robustness and $\mathrm{SE}(3)$ Invariance}
+We evaluate the physical sensitivity of trained StableEGNN under controlled structural perturbations (Table~\ref{tab:geometry}).
+
+\input{tables/table5_controls.tex}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig4_noise_robustness.pdf}
+    \caption{Robustness and sensitivity multi-panel. (a) Mean Absolute Error response to progressive Gaussian coordinate noise. (b) Output distribution shift under $\mathrm{SE}(3)$ transformations versus coordinate noise.}
+    \label{fig:robustness}
+\end{figure}
+
+Under arbitrary simultaneous 3D rotation and translation (Condition 8), StableEGNN demonstrates near-numerical $\mathrm{SE}(3)$ invariance: the median output difference across the test set is $1.91 \times 10^{-6}$, with 99.6\% of complexes (463/465) satisfying $\Delta \le 10^{-4}$. A small maximum difference of $0.00438$ occurs solely in 2 complexes where interatomic distances lie within numerical float32 epsilon of the 5.0\,\AA\ step cutoff. Progressively injecting Gaussian coordinate noise results in monotonic degradation of prediction accuracy ($\text{MAE} = 1.3257 \to 11.1020$), confirming strong physical sensitivity to atomic coordinates.
+
+\section{Discussion}
+In this paper, we examined the behavior of $\mathrm{SE}(3)$-equivariant graph neural networks on a rigorous, leak-free biological benchmark. Our experiments show that strict splits expose a substantial generalization gap, where unconstrained cross-attention over large protein pockets causes dimensional collapse. Physical 5\,\AA\ distance masking substantially increases representation dimensionality and mitigates collinearity. Although StableEGNN improves over uncoupled neural controls, classical contact baselines (e.g., Contact RF) remain remarkably strong. The 5\,\AA\ distance cutoff was chosen a priori; however, a 6\,\AA\ cutoff performed best in post-hoc sensitivity analyses. Geometric controls confirmed near-numerical $\mathrm{SE}(3)$ invariance, validating the architectural design.
+
+\section{Limitations}
+This study is constrained by several limitations. First, the benchmark relies exclusively on the PDBbind refined set, which contains label heterogeneity across assays ($\mathrm{p}K_d$, $\mathrm{p}K_i$). Second, protein homology was grouped via deterministic $k$-mer overlap; alternative structural or sequence alignment metrics may yield different clusterings. Third, evaluating under a strict double-disjoint split remains inherently difficult, and the modest performance margins emphasize that generalizable 3D affinity prediction remains unsolved. Finally, we provide no wet-lab validation and make no claims regarding prospective drug-discovery efficacy.
+
+\section{Conclusion}
+While classical contact baselines remain highly competitive under strict biological generalization, distance-masked equivariant architectures offer a principled structural mechanism to prevent representation collapse, laying a more robust foundation for geometric deep learning in computational chemistry.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

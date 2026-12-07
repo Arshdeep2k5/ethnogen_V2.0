@@ -1,0 +1,5 @@
+protocol,training_source,checkpoint,predictions,status
+Random Split,EVAL4/training/train_primary.py,VERIFIED,VERIFIED,VERIFIED
+Scaffold-disjoint,EVAL4/training/train_primary.py,VERIFIED,VERIFIED,VERIFIED
+Homology-disjoint,EVAL4/training/train_primary.py,VERIFIED,VERIFIED,VERIFIED
+Double-disjoint,EVAL4/training/train_primary.py,VERIFIED,VERIFIED,VERIFIED

@@ -1,0 +1,12 @@
+{
+  "experiment_id": "E4-S44-MAIN",
+  "seed": 44,
+  "epochs": 15,
+  "device": "cuda",
+  "MAE": 1.0142,
+  "RMSE": 1.2749,
+  "Pearson": 0.7448,
+  "Spearman": 0.7431,
+  "R2": 0.5412,
+  "checkpoint_hash": "86e30c90ec1b49f5effae3edf018ffbe7942ad870952fd522eca296a8361c464"
+}

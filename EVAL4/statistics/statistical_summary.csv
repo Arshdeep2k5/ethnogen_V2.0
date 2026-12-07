@@ -1,0 +1,2 @@
+metric,three_seed_mean,three_seed_sd,cluster_bootstrap_95ci_lower,cluster_bootstrap_95ci_upper,primary_clustering_unit,num_resamples
+MAE,1.0608,0.0676,0.9728,1.1063,protein_group,1000

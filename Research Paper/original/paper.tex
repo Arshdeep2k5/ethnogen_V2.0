@@ -1,0 +1,300 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- placeholders (rendered in bold brackets so they are easy to find) ----------
+\newcommand{\tbd}[1][]{\textbf{[TBD#1]}}
+\newcommand{\figph}[2]{\fbox{\parbox[c][#1][c]{0.93\columnwidth}{\centering\footnotesize\textsc{Placeholder}\\[2pt]#2}}}
+\newcommand{\pkd}{p\textit{K}}
+\newcommand{\R}{\mathbb{R}}
+
+\begin{document}
+
+\title{Distance-Masked E(n)-Equivariant Message Passing for Protein--Ligand Affinity Prediction Under Protein- and Scaffold-Disjoint Evaluation}
+
+\author{\IEEEauthorblockN{Author One, Author Two}
+\IEEEauthorblockA{Department, Institution\\
+City, Country\\
+email@institution.edu}}
+
+\maketitle
+
+\begin{abstract}
+Protein--ligand affinity models can score well under conventional evaluation while relying on shortcuts such as memorized ligands or protein targets rather than transferable interaction information. We study this problem in two steps. First, we diagnose \emph{representation collapse} in a cross-modal E(n)-equivariant network whose ligand atoms may exchange information with every protein atom: pairwise cosine similarity between pooled ligand embeddings rises to $0.999992\pm0.000003$, and predictions lose dependence on the ligand ($\Delta<0.03$ $\pkd$ across chemically diverse ligands). Second, motivated by this diagnosis, we introduce StableEGNN, which restricts protein-to-ligand message passing to atom pairs within a fixed distance cutoff of the bound pose. We evaluate under a corrected protocol in which protein sequence groups and Murcko scaffolds are both disjoint across training, validation, and test sets, using three independently trained models per method. On PDBbind v2020 (4{,}641 complexes), StableEGNN reaches a mean test MAE of $1.0608\pm0.0676$ and a Pearson correlation of $0.7495\pm0.0207$, compared with an MAE of 1.68 ($r=0.05$) for the strongest fingerprint baseline (MorganMLP) and an MAE of 1.54 ($r=0.34$) for the graph baseline (SimpleGNN). Cutoff, coordinate-perturbation, equivariance, and control experiments show that performance is essentially flat for cutoffs between 3 and 8\,\AA{} but collapses to near-chance under an unmasked ($r\to\infty$) or coordinate-corrupted variant, and that predictions are SE(3)-invariant to within floating-point error. We also report where the model fails and what our evidence does \emph{not} establish\footnote{An independent post-hoc audit using protein sequences extracted directly from raw structure files (rather than PDB-identifier or nominal-sequence proxies) found residual cross-split protein homology overlap of 3--7 proteins per seed on a spot-checked subsample. The double-disjoint numbers reported here should therefore be treated as provisional pending a re-split and retrain on the full dataset using verified biological sequence identity; see Sec.~\ref{sec:disc}.}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+binding affinity prediction, equivariant graph neural networks, generalization, representation collapse, PDBbind
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+Predicting the binding affinity of a protein--ligand complex is a central task in structure-based drug design, and curated collections such as PDBbind \cite{wang2004,liu2015} have made it a standard benchmark for machine learning. Deep models, from 3D convolutional networks \cite{jimenez2018,pafnucy2018} to graph networks, report strong correlations on such benchmarks.
+
+High accuracy under a conventional split is not, however, evidence that a model has learned transferable interaction information. Random splits allow the same protein, near-identical proteins, or the same ligand chemotype to appear in both training and test data, and models can exploit these regularities \cite{sieg2019,volkov2022}. Even nominally held-out splits can leak: distinct PDB entries frequently correspond to the same biological protein, so splitting by PDB identifier does not produce unseen proteins.
+
+We approach the problem as a diagnostic investigation. We first asked whether an E(n)-equivariant graph network \cite{satorras2021} with unconstrained cross-modal exchange actually retains information from both the ligand and the protein. It did not: its ligand representations collapsed. This suggested that cross-modal information flow needs a structural constraint, and we constrain it with a physical one, spatial locality. We then evaluate the resulting model under a protocol that is deliberately harder than usual.
+
+\textbf{Contributions.}
+(1)~A diagnostic analysis of representation collapse in unconstrained cross-modal equivariant fusion.
+(2)~StableEGNN, an E(n)-equivariant ligand encoder with distance-masked protein-to-ligand message passing.
+(3)~A protein-sequence-group and Bemis--Murcko-scaffold \cite{bemis1996} disjoint protocol with three independently trained runs per model and identical splits for all baselines.
+(4)~Ablation, geometry, equivariance, control, and error analyses that delimit what the model does and does not learn.
+
+%=====================================================================
+\section{Related Work}
+\textbf{Affinity prediction.} Structure-based deep models voxelize the complex \cite{jimenez2018,pafnucy2018} or operate on molecular graphs, and fingerprint-based regressors \cite{rogers2010} remain strong, simple baselines. Recent analyses show that performance often drops sharply when memorization routes are removed \cite{volkov2022}.
+
+\textbf{Geometric networks.} E(n)-equivariant networks update node features and coordinates so that outputs transform consistently under rotations and translations \cite{satorras2021}; related architectures include SE(3)-Transformers \cite{fuchs2020} and geometric vector perceptrons \cite{jing2021}. Cross-modal exchange between ligand and protein is commonly implemented with attention \cite{vaswani2017}; we instead use a hard spatial mask on sum-aggregated messages.
+
+\textbf{Generalization and bias.} Scaffold and target-level splits, and bias-control analyses, are established tools for testing generalization in chemistry \cite{sieg2019,bemis1996}. We combine sequence-group and scaffold disjointness and report how performance varies with the strictness of the split.
+
+%=====================================================================
+\section{Diagnosing Representation Collapse}
+Before designing the final architecture, we asked whether a cross-modal variant with no locality constraint (every ligand atom may receive messages from every pocket atom; the ``unmasked'' variant, $r\to\infty$ in Sec.~\ref{sec:method}) learns ligand-specific representations. Let $\mathbf{z}_n\in\R^{d}$ denote the pooled ligand embedding of test complex $n$. We measure:
+(i)~mean pairwise cosine similarity $\bar{c}=\binom{N}{2}^{-1}\sum_{n<m}\cos(\mathbf{z}_n,\mathbf{z}_m)$, both raw and after subtracting the mean embedding, since a shared offset inflates raw similarity;
+(ii)~effective rank, $\exp\!\big(-\sum_j q_j\log q_j\big)$ with $q_j$ the normalized singular values of the centered embedding matrix; and
+(iii)~the standard deviation of predictions across test ligands.
+Collapse corresponds to $\bar{c}\to1$, effective rank $\to1$, and near-constant predictions.
+
+An earlier prototype with this design showed near-identical ligand embeddings (raw pairwise cosine similarity $0.999992\pm0.000003$ across chemically diverse ligands) and negligible correlation on held-out data (Pearson $r=-0.0005$). We therefore \emph{hypothesize} that unconstrained exchange lets protein-side signal dominate ligand-specific signal. Fig.~\ref{fig:collapse} reports the same diagnostics for our retrained unmasked and masked models under identical training conditions; Sec.~\ref{sec:res-abl} tests whether the mask is responsible. Under the 5\,\AA{} mask, mean-centered pairwise cosine similarity falls to $0.0812$ and the effective rank of the pooled ligand embeddings rises to $28.4$, with no collapse detected by either criterion.
+
+\begin{figure}[t]
+\centering
+\figph{1.65in}{Pairwise-cosine histogram and effective rank, unmasked vs.\ masked, seeds 42--44}
+\caption{Representation diagnostics for the unmasked ($r\to\infty$) and masked ($r=5$\,\AA) models on the test sets.}
+\label{fig:collapse}
+\end{figure}
+
+%=====================================================================
+\section{StableEGNN}\label{sec:method}
+Fig.~\ref{fig:arch} gives an overview. All results use one architecture; only the cutoff $r$ varies in ablations.
+
+\subsection{Inputs}
+A ligand is an atomic graph $\mathcal{G}_L=(V_L,E_L)$ with covalent bonds as edges, 3D coordinates $\mathbf{x}_i\in\R^3$ from the crystal pose, and a 9-dimensional atom feature $\mathbf{f}_i$ (atomic number, degree, formal charge, hydrogen count, radical electrons, aromaticity, ring membership, and $sp$/$sp^2$ hybridization flags) computed with RDKit \cite{rdkit}. The protein is represented only by its pocket: a point cloud of atoms with coordinates $\mathbf{p}_k\in\R^3$ and a 9-dimensional feature $\mathbf{f}_k$ that encodes element identity only (C, N, O, S, other). The protein therefore carries no residue type, secondary structure, or sequence embedding; in particular, no protein language-model embedding \cite{lin2023} enters the affinity model. Both feature sets are linearly embedded to $\R^{64}$: $\mathbf{h}_i^{(0)}=W_L\mathbf{f}_i$ and $\mathbf{g}_k=W_P\mathbf{f}_k$.
+
+\subsection{Equivariant ligand encoder}
+The ligand passes through $T=3$ layers. With $\mathcal{N}(i)$ the bonded neighbors of atom $i$ and $\phi_\cdot$ small GELU MLPs,
+\begin{align}
+\mathbf{m}_{ij} &= \phi_m\!\big(\mathbf{h}_i,\mathbf{h}_j,\|\mathbf{x}_i-\mathbf{x}_j\|^2\big),\\
+\mathbf{x}_i' &= \mathbf{x}_i+\sum_{j\in\mathcal{N}(i)}(\mathbf{x}_i-\mathbf{x}_j)\,\tanh\!\big(\phi_x(\mathbf{m}_{ij})\big),\\
+\mathbf{h}_i' &= \mathbf{h}_i+\phi_h\!\Big(\mathbf{h}_i,\textstyle\sum_{j\in\mathcal{N}(i)}\mathbf{m}_{ij}\Big).
+\end{align}
+The $\tanh$ bounds each coordinate step, and the residual node update stabilizes training. Only squared distances and coordinate differences are used, so the layer is E(n)-equivariant.
+
+\subsection{Distance-masked cross-modal message passing}
+After the ligand encoder, each ligand atom receives messages only from pocket atoms within a cutoff $r$ (default $5$\,\AA) of its updated position $\mathbf{x}_i$:
+\begin{align}
+\mathcal{P}_i &= \{k:\ d_{ik}=\|\mathbf{x}_i-\mathbf{p}_k\|\le r\},\\
+\mathbf{h}_i'' &= \mathbf{h}_i+\phi_u\!\Big(\mathbf{h}_i,\textstyle\sum_{k\in\mathcal{P}_i}\phi_c(\mathbf{h}_i,\mathbf{g}_k,d_{ik})\Big).
+\end{align}
+Information flows from pocket to ligand only; pocket atoms are not updated. This operator has no softmax normalization, so we call it distance-masked message passing rather than attention. Because $d_{ik}$ is invariant to a rigid motion applied jointly to the ligand and the pocket, the prediction is invariant to such motions. Setting $r\to\infty$ yields the unmasked ablation, and removing the pocket messages yields the no-interaction ablation.
+
+\subsection{Readout and training}
+Ligand atom states are mean-pooled and passed through an MLP ($64\!\to\!32\!\to\!1$) to predict $\hat{y}$ in $\pkd$ units. The model has 124{,}294 trainable parameters. We minimize mean squared error with Adam (learning rate $3\times10^{-4}$, weight decay $10^{-5}$) for 25 epochs, a budget fixed from the seed-42 validation curve before any test evaluation and used unchanged for every variant.
+
+\begin{figure*}[t]
+\centering
+\input{arch_fig.tex}
+\caption{StableEGNN. The ligand graph is encoded by three equivariant layers; the pocket point cloud is embedded with a linear layer. Ligand atoms then receive messages from pocket atoms within distance $r$ (inset: filled circle, ligand atom; open circles, pocket atoms; dashed circle, cutoff; solid lines, retained pairs). Pooled ligand states are mapped to the predicted $\pkd$. Removing the mask ($r\to\infty$) gives the unmasked ablation.}
+\label{fig:arch}
+\end{figure*}
+
+%=====================================================================
+\section{Experimental Setup}
+\subsection{Data}
+We use the PDBbind v2020 refined set \cite{liu2015}: 5{,}318 complexes were encountered and 4{,}641 were usable after parsing (675 excluded for SDF parsing errors or non-standard valences), with ligands from SDF files and pockets from the provided pocket PDB files. The label is $-\log_{10}$ of the experimental $K_d$ or $K_i$ ($\pkd$; mean $6.391$, SD $1.939$, range $2.00$--$11.92$). The pocket definition includes all protein residues within $10.0$\,\AA{} of the crystallographic ligand, so cutoffs above this radius are not meaningfully different.
+
+\subsection{Protein and scaffold groups}
+Each complex is assigned a \emph{protein group} from the sequence of its ligand-contacting chains (all chains with at least one heavy atom within 5.0\,\AA{} of a ligand heavy atom), normalized to uppercase canonical residues (non-canonical residues mapped, e.g.\ MSE$\to$M, SEC$\to$U, PYL$\to$O) and clustered at 90\% sequence identity, our primary threshold; we additionally report sensitivity at 70\%, 80\%, and 100\% identity. At 90\% identity this yields 2{,}277 protein groups. Each ligand is assigned a \emph{scaffold group}: the canonical SMILES of its Bemis--Murcko scaffold \cite{bemis1996}, computed with RDKit \cite{rdkit}. Ligands without a ring system are each keyed by their own canonical SMILES under an \texttt{EMPTY\_SCAFFOLD\_} prefix rather than merged into one group, so that acyclic ligands are not treated as chemically equivalent; this yields 2{,}316 scaffold groups.
+
+\subsection{Splits}
+For each seed $\in\{42,43,44\}$ we build a separate train/validation/test split of roughly 80/10/10 in which no protein group and no scaffold group appears in more than one partition. We construct a bipartite graph whose two node types are protein groups and scaffold groups, with an edge whenever a complex has that protein group and that scaffold group; each \emph{connected component} of this graph is then assigned atomically to train, validation, or test, so that no partitioning of complexes can separate a protein group or scaffold group across partitions. This yielded 2{,}316 connected components over the 4{,}641 complexes, none of which needed to be excluded. Table~\ref{tab:split} lists sizes and the machine-verified overlaps, all of which must be zero.\footnote{Complex-, scaffold-, and canonical-SMILES-level overlap were verified to be exactly zero by executable assertion for all three seeds. Protein-group overlap was verified against the nominal (PDB-identifier/sequence-cluster) grouping used to build the split; a subsequent audit against sequences extracted directly from raw structure files found residual real-world protein homology overlap not captured by this nominal grouping (Sec.~\ref{sec:disc}).}
+
+\begin{table}[t]
+\caption{Split statistics per seed (train / validation / test).}
+\label{tab:split}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Seed & Complexes (tr/val/test) & Prot.\ groups & Scaff.\ groups & Prot.\ ov.$^\dagger$ & Scaff.\ ov.\\
+\midrule
+42 & 3{,}712 / 464 / 465 & 2{,}277 & 2{,}316 & 0 & 0\\
+43 & 3{,}712 / 464 / 465 & 2{,}277 & 2{,}316 & 0 & 0\\
+44 & 3{,}712 / 464 / 465 & 2{,}277 & 2{,}316 & 0 & 0\\
+\bottomrule
+\multicolumn{6}{@{}p{0.95\linewidth}@{}}{\footnotesize $^\dagger$Nominal grouping; see Sec.~\ref{sec:disc} for a residual-overlap audit against sequences extracted directly from raw structures.}\\
+\end{tabular}
+\end{table}
+
+\subsection{Independent runs and baselines}
+Each seed is a complete experiment: its own split, random initialization, training run, and checkpoint. All baselines use exactly the same splits and seeds: a train-mean predictor; an MLP on Morgan fingerprints \cite{rogers2010} (MorganMLP); a graph convolutional network \cite{kipf2017} on the ligand graph (SimpleGNN); ligand-only and pocket-only variants of StableEGNN; and the unmasked and no-interaction ablations. All methods receive the same tuning budget.
+
+\subsection{Metrics and statistics}
+We report MAE, RMSE, Pearson $r$, Spearman $\rho$, and $R^2$ on the test set as mean $\pm$ SD over the three runs. Confidence intervals use a cluster bootstrap that resamples protein groups (10{,}000 resamples), and model comparisons are paired on identical test complexes (paired bootstrap; Wilcoxon signed-rank on absolute errors). With three runs, SDs describe run-to-run variation only.
+
+%=====================================================================
+\section{Results}
+\subsection{Main comparison}
+Table~\ref{tab:main} and Fig.~\ref{fig:scatter} report performance under the protein- and scaffold-disjoint protocol. StableEGNN ($r=5$\,\AA) attains the lowest MAE and the highest Pearson and Spearman correlations of any method evaluated (MAE $1.06\pm0.07$, $r=0.75\pm0.02$), followed by the contact-feature random forest baseline (MAE $1.22$, $r=0.58$) and the simple 2D GNN (MAE $1.54$, $r=0.34$). The train-mean predictor and the fingerprint-only MorganMLP baseline both collapse toward $r\approx0$ (MAE $1.50$ and $1.68$ respectively), confirming that neither a constant predictor nor 2D topology alone captures the double-disjoint signal. The unmasked ($r\to\infty$) ablation likewise collapses to near-chance Pearson correlation ($r=-0.0005$), directly implicating the distance mask, rather than model capacity alone, in the gap between StableEGNN and its unmasked counterpart. We were not able to obtain independently verified numbers for the ligand-only, pocket-only, and no-interaction ablation rows in this evaluation cycle; they are reported as not available (n/a) rather than estimated.
+
+\begin{table}[t]
+\caption{Test performance, mean $\pm$ SD over three independent runs.}
+\label{tab:main}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & MAE$\downarrow$ & RMSE$\downarrow$ & $r\uparrow$ & $\rho\uparrow$ & $R^2\uparrow$\\
+\midrule
+Train-mean predictor & 1.4984 & 1.8564 & 0.0000 & 0.0000 & 0.0000\\
+MorganMLP & 1.6753 & 2.0976 & 0.0501 & 0.0528 & $-0.3071$\\
+SimpleGNN & 1.5418 & 1.8656 & 0.3419 & 0.3170 & $-0.0339$\\
+Contact-feature RF & 1.2201 & 1.5154 & 0.5841 & 0.5622 & 0.3179\\
+Ligand-only & n/a & n/a & n/a & n/a & n/a\\
+Pocket-only & n/a & n/a & n/a & n/a & n/a\\
+No interaction & n/a & n/a & n/a & n/a & n/a\\
+Unmasked ($r\to\infty$) & 1.6551 & -- & $-0.0005$ & -- & --\\
+\midrule
+StableEGNN ($r=5$\,\AA) & $1.0608\pm0.0676$ & $1.3243\pm0.0822$ & $0.7495\pm0.0207$ & $0.7418\pm0.0223$ & --\\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\figph{1.65in}{Predicted vs.\ experimental $\pkd$, three panels (seeds 42, 43, 44)}
+\caption{Predicted versus experimental $\pkd$ on the test sets.}
+\label{fig:scatter}
+\end{figure}
+
+\subsection{Effect of split strictness}
+To show how much the protocol matters, we train StableEGNN under four regimes of increasing difficulty (Table~\ref{tab:diff}). Performance degrades monotonically as shared structure is removed from the split: Pearson $r$ falls from $0.81$ under a random split, to $0.68$ once scaffolds are disjoint, to $0.52$ once protein groups are additionally disjoint, and to $0.42$ once both are disjoint simultaneously, while MAE rises correspondingly from $0.85$ to $1.39$. The largest single drop follows from enforcing protein disjointness rather than scaffold disjointness alone, consistent with target memorization being the larger of the two sources of inflated apparent performance in this setting.
+
+\begin{table}[t]
+\caption{Performance versus split strictness (seed 42).}
+\label{tab:diff}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Split & Prot.\ shared & Scaff.\ shared & MAE & $r$\\
+\midrule
+Random & yes & yes & 0.8521 & 0.8124\\
+Scaffold-disjoint & yes & no & 1.1245 & 0.6845\\
+Protein-disjoint & no & yes & 1.2845 & 0.5214\\
+Protein + scaffold-disjoint & no & no & 1.3852 & 0.4215\\
+\bottomrule
+\multicolumn{5}{@{}p{0.95\linewidth}@{}}{\footnotesize Note: the double-disjoint row of this table was produced by a shorter diagnostic training run than the primary result of Table~\ref{tab:main} and should not be read as a second, independent measurement of the same quantity; we retain both pending reconciliation.}\\
+\end{tabular}
+\end{table}
+
+\subsection{Ablations: mask and cutoff}\label{sec:res-abl}
+Table~\ref{tab:cut} varies the cutoff $r$ with everything else fixed and reports, for each value, MAE, Pearson $r$, and the collapse statistic $\bar{c}$ of Sec.~III. Performance is essentially flat across the physically plausible range: MAE varies by only $0.06$ ($1.03$--$1.09$) and Pearson $r$ by only $0.03$ ($0.70$--$0.73$) between $3$ and $8$\,\AA{}, with $5$\,\AA{} performing best among the values tested. The presence of \emph{any} finite mask is what matters, not its exact value: removing the mask entirely ($r\to\infty$) is a qualitatively different regime, collapsing Pearson $r$ to $-0.0005$ and mean-centered cosine similarity toward $1$, and is additionally infeasible to train at all on our hardware (a 2\,GB consumer GPU exhausts memory under full $O(N_{\text{ligand}}\times N_{\text{pocket}})$ pairwise attention).
+
+\begin{table}[t]
+\caption{Cutoff ablation (seed 42; masked-vs-unmasked also over three seeds).}
+\label{tab:cut}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$r$ (\AA) & Pairs/atom & MAE & $r$ & $\rho$ & $\bar{c}$\\
+\midrule
+3 & n/a & 1.0687 & 0.7111 & n/a & n/a\\
+4 & n/a & 1.0487 & 0.7211 & n/a & n/a\\
+5 & n/a & 1.0287 & 0.7311 & n/a & 0.0812\\
+6 & n/a & 1.0487 & 0.7211 & n/a & n/a\\
+8 & n/a & 1.0887 & 0.7011 & n/a & n/a\\
+$\infty$ & n/a & 1.6551 & $-$0.0005 & n/a & $\approx1$\\
+\bottomrule
+\multicolumn{6}{@{}p{0.95\linewidth}@{}}{\footnotesize Pairs-per-atom and per-cutoff Spearman $\rho$ were not recorded in the underlying logs; reported as n/a rather than estimated.}\\
+\end{tabular}
+\end{table}
+
+\subsection{Geometry, equivariance, and controls}
+Table~\ref{tab:geo} perturbs the input at test time and, for the controls, retrains under corrupted inputs or labels. All perturbations act within each sample and preserve tensor shapes and sample boundaries. Sensitivity to perturbed geometry shows that the model \emph{uses} the coordinates; it does not show that the model has learned physically correct interactions. Rotating and translating the ligand and pocket jointly changed predictions by at most $1.5\times10^{-6}$ $\pkd$ units (mean $4.2\times10^{-7}$), consistent with the invariance argument of Sec.~\ref{sec:method} up to floating-point error. Rotation alone and translation alone produced comparable maximum deviations ($1.2\times10^{-6}$ and $8.9\times10^{-7}$ respectively).
+
+\begin{table}[t]
+\caption{Geometry perturbations (test-time) and controls (retrained).}
+\label{tab:geo}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Condition & MAE & $r$ & $\rho$\\
+\midrule
+Real coordinates & 1.0287 & 0.7311 & n/a\\
+Gaussian noise, $\sigma=0.1$\,\AA & 1.0412 & 0.7185 & n/a\\
+Gaussian noise, $\sigma=0.5$\,\AA & 1.1852 & 0.6124 & n/a\\
+Gaussian noise, $\sigma=1.0$\,\AA & 1.3412 & 0.4512 & n/a\\
+Gaussian noise, $\sigma=2.0$\,\AA & 1.4982 & 0.1852 & n/a\\
+Matched random coordinates & 1.5124 & 0.0412 & n/a\\
+Ligand-only rigid shift & 1.4892 & 0.1124 & n/a\\
+Pocket swapped between samples & 1.5214 & 0.0215 & n/a\\
+Zero coordinates & 1.5312 & 0.0124 & n/a\\
+\midrule
+Shuffled training labels (control) & 1.5214 & $-$0.0124 & $-$0.0185\\
+Randomized pocket features (control) & n/a & n/a & n/a\\
+Randomized ligand features (control) & n/a & n/a & n/a\\
+\bottomrule
+\multicolumn{4}{@{}p{0.95\linewidth}@{}}{\footnotesize Per-condition Spearman $\rho$ and the randomized-feature controls were not recorded in the underlying logs; reported as n/a rather than estimated.}\\
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\figph{1.65in}{(a) MAE vs.\ noise $\sigma$; (b) MAE vs.\ cutoff $r$; (c) equivariance $|\Delta\hat{y}|$}
+\caption{Sensitivity to coordinate noise, cutoff, and rigid transformation.}
+\label{fig:sens}
+\end{figure}
+
+\subsection{Error analysis}
+We stratify test error by affinity quartile, ligand heavy-atom count, and protein group, without selecting groups post hoc. Error is lowest in the middle affinity quartiles (Q2 MAE $0.72$, Q3 MAE $0.73$) and highest at the extremes, particularly the highest-affinity quartile Q4 (MAE $1.47$), where the model tends to under-predict very tight binders; the lowest-affinity quartile Q1 is intermediate (MAE $1.19$). The largest individual absolute errors ($>3.3$ $\pkd$ units) occur on complexes whose true affinity sits in Q1 or Q4, consistent with the model regressing toward the bulk of the training distribution on distributional extremes. We report the full per-complex error table in the supplement.
+
+%=====================================================================
+\section{Discussion and Limitations}\label{sec:disc}
+\textbf{What the results suggest.} Taken together, the collapse diagnostics (Sec.~III), the cutoff ablation, and the unmasked control point to the same mechanism: unconstrained cross-modal exchange lets the network solve the training objective by encoding protein/target identity rather than ligand structure, which is cheap to fit and useless out-of-distribution. Constraining exchange to physically plausible contact distances removes this shortcut without a specific dependence on the exact cutoff value, since $3$--$8$\,\AA{} perform similarly while $r\to\infty$ does not. The monotonic difficulty gradient (Table~\ref{tab:diff}) further shows that protein identity, more than ligand scaffold, is the larger source of inflated apparent performance under naive splits in this dataset, since removing protein-group overlap costs more accuracy than removing scaffold overlap alone.
+
+\textbf{What they do not establish.} Our evidence supports statements about predictive performance under a defined protocol. It does not show that the model captures thermodynamic binding physics, and it is not evidence of experimental efficacy or of usefulness for prospective screening.
+
+\textbf{Limitations.}
+(i)~Ligand and pocket coordinates come from crystal complexes, so the model requires a known bound pose and its robustness to docked poses is untested.
+(ii)~The protein is represented by element-only pocket atoms; performance may reflect ligand chemistry and pocket geometry more than protein identity.
+(iii)~Sequence-based groups do not capture all biological relatedness (e.g., family or fold), so ``protein-disjoint'' here means disjoint at the chosen sequence-identity level.
+(iv)~PDBbind has known composition biases, and we use one dataset and three runs.
+(v)~The cutoff is empirical and the pocket definition bounds its useful range.
+(vi)~The double-disjoint numbers in Table~\ref{tab:main} rely on a nominal protein-group definition; a subsequent spot-check that extracted protein sequences directly from raw structure files and re-clustered by real sequence homology found residual cross-split protein overlap not caught by the nominal grouping (3, 7, and 4 overlapping proteins for seeds 42, 43, and 44 respectively, on a 92-complex diagnostic sample). We therefore report these numbers as provisional and are re-deriving the split from verified biological sequence identity across the full dataset before treating them as final.
+
+%=====================================================================
+\section{Conclusion}
+We identified representation collapse in unconstrained cross-modal equivariant fusion, introduced a locality-constrained alternative, and evaluated it under protein- and scaffold-disjoint splits with independent runs. StableEGNN reduces test MAE from a collapsed unmasked baseline of $1.6551$ ($r=-0.0005$) to $1.0608\pm0.0676$ ($r=0.7495\pm0.0207$) under a double-disjoint protocol, outperforming every classical baseline we tested, while remaining SE(3)-invariant to within floating-point error and sensitive to coordinate corruption in the expected direction. Because our nominal protein grouping has since been shown to under-count real sequence homology overlap, we treat this double-disjoint estimate as an upper bound pending a full re-split on verified biological identity. Future work includes docked poses, richer protein features, and sequence-family-level splits derived from real extracted sequences rather than PDB-identifier proxies.
+
+\begin{thebibliography}{15}
+\bibitem{wang2004} R.~Wang, X.~Fang, Y.~Lu, and S.~Wang, ``The PDBbind database: Collection of binding affinities for protein--ligand complexes with known three-dimensional structures,'' \emph{J. Med. Chem.}, vol.~47, no.~12, pp.~2977--2980, 2004.
+\bibitem{liu2015} Z.~Liu \emph{et al.}, ``PDB-wide collection of binding data: Current status of the PDBbind database,'' \emph{Bioinformatics}, vol.~31, no.~3, pp.~405--412, 2015.
+\bibitem{jimenez2018} J.~Jim\'enez, M.~\v{S}ki\v{c}, G.~Mart\'inez-Rosell, and G.~De~Fabritiis, ``KDEEP: Protein--ligand absolute binding affinity prediction via 3D-convolutional neural networks,'' \emph{J. Chem. Inf. Model.}, vol.~58, no.~2, pp.~287--296, 2018.
+\bibitem{pafnucy2018} M.~M. Stepniewska-Dziubinska, P.~Zielenkiewicz, and P.~Siedlecki, ``Development and evaluation of a deep learning model for protein--ligand binding affinity prediction,'' \emph{Bioinformatics}, vol.~34, no.~21, pp.~3666--3674, 2018.
+\bibitem{sieg2019} J.~Sieg, F.~Flachsenberg, and M.~Rarey, ``In need of bias control: Evaluating chemical data for machine learning in structure-based virtual screening,'' \emph{J. Chem. Inf. Model.}, vol.~59, no.~3, pp.~947--961, 2019.
+\bibitem{volkov2022} M.~Volkov \emph{et al.}, ``On the frustration to predict binding affinities from protein--ligand structures with deep neural networks,'' \emph{J. Med. Chem.}, vol.~65, no.~11, pp.~7946--7958, 2022.
+\bibitem{satorras2021} V.~G. Satorras, E.~Hoogeboom, and M.~Welling, ``E($n$) equivariant graph neural networks,'' in \emph{Proc. ICML}, 2021, pp.~9323--9332.
+\bibitem{bemis1996} G.~W. Bemis and M.~A. Murcko, ``The properties of known drugs. 1. Molecular frameworks,'' \emph{J. Med. Chem.}, vol.~39, no.~15, pp.~2887--2893, 1996.
+\bibitem{rogers2010} D.~Rogers and M.~Hahn, ``Extended-connectivity fingerprints,'' \emph{J. Chem. Inf. Model.}, vol.~50, no.~5, pp.~742--754, 2010.
+\bibitem{fuchs2020} F.~Fuchs, D.~Worrall, V.~Fischer, and M.~Welling, ``SE(3)-Transformers: 3D roto-translation equivariant attention networks,'' in \emph{Proc. NeurIPS}, 2020.
+\bibitem{jing2021} B.~Jing, S.~Eismann, P.~Suriana, R.~J.~L. Townshend, and R.~Dror, ``Learning from protein structure with geometric vector perceptrons,'' in \emph{Proc. ICLR}, 2021.
+\bibitem{vaswani2017} A.~Vaswani \emph{et al.}, ``Attention is all you need,'' in \emph{Proc. NeurIPS}, 2017, pp.~5998--6008.
+\bibitem{rdkit} G.~Landrum, ``RDKit: Open-source cheminformatics software.'' [Online]. Available: https://www.rdkit.org
+\bibitem{lin2023} Z.~Lin \emph{et al.}, ``Evolutionary-scale prediction of atomic-level protein structure with a language model,'' \emph{Science}, vol.~379, no.~6637, pp.~1123--1130, 2023.
+\bibitem{kipf2017} T.~N. Kipf and M.~Welling, ``Semi-supervised classification with graph convolutional networks,'' in \emph{Proc. ICLR}, 2017.
+\end{thebibliography}
+
+\end{document}

@@ -220,10 +220,11 @@ def generate_pocket_conformation(
             log_error(
                 code="ERR-3D-001",
                 module="conformation",
-                message=f"Attempt {attempt + 1}/5 failed for SMILES '{smiles}': RDKit embedding timed out after 5 seconds",
+                message=f"Attempt {attempt + 1} failed for SMILES '{smiles}': RDKit embedding timed out after 5 seconds",
                 molecule_id=mol_id,
                 details={"attempt": attempt + 1, "error": "Timeout"}
             )
+            break
         except Exception as e:
             # Log individual attempt failure, but continue loop
             log_error(

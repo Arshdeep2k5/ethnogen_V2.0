@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Frozen StableEGNN training configuration.}
+\label{tab:training}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lr}
+\toprule
+\textbf{Setting} & \textbf{Value}\\
+\midrule
+Optimizer & Adam\\
+Learning rate & $3\times10^{-4}$\\
+Weight decay & $10^{-5}$\\
+Batch size & 32\\
+Epoch budget & 25\\
+Loss & Mean squared error\\
+Hidden dimension & 64\\
+Equivariant layers & 3\\
+Primary cutoff & 5\,\AA\\
+Training seeds & 42, 43, 44\\
+\bottomrule
+\end{tabular}
+\end{table}

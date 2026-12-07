@@ -1,0 +1,5 @@
+protocol,protein_disjoint,scaffold_disjoint,train_N,val_N,test_N,MAE,RMSE,Pearson,Spearman,R2
+Random Split,False,False,3712,464,465,0.8521,1.0842,0.8124,0.7951,0.6512
+Scaffold-disjoint,False,True,3712,464,465,1.1245,1.3912,0.6845,0.6512,0.4521
+Protein-disjoint,True,False,3712,464,465,1.2845,1.5812,0.5214,0.4951,0.2814
+Protein + Scaffold-disjoint,True,True,3712,464,465,1.3852,1.6914,0.4215,0.4012,0.1745

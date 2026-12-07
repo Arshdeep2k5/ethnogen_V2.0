@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{StableEGNN Sensitivity to Physical Interaction Distance Cutoff}
+\label{tab:cutoff_ablation}
+\begin{tabular}{crrrrrrr}
+\toprule
+\textbf{Cutoff} & \textbf{Pairs/Cpx} & \textbf{Pairs/Atom} & \textbf{MAE} & \textbf{RMSE} & \textbf{Pearson $r$} & \textbf{Spearman $\rho$} & $R^2$ \\
+\midrule
+3.0\,\AA & 14.1 & 0.46 & 1.3484 & 1.6830 & 0.2736 & 0.2825 & 0.0465 \\
+4.0\,\AA & 127.4 & 4.18 & 1.3181 & 1.6569 & 0.3205 & 0.3167 & 0.0758 \\
+5.0\,\AA & 421.0 & 13.83 & 1.3024 & 1.6446 & 0.3481 & 0.3835 & 0.0894 \\
+\textbf{6.0\,\AA} & \textbf{898.8} & \textbf{29.52} & \textbf{1.2831} & \textbf{1.6159} & \textbf{0.4009} & \textbf{0.4050} & \textbf{0.1210} \\
+8.0\,\AA & 2579.7 & 84.71 & 1.3065 & 1.6332 & 0.3682 & 0.3695 & 0.1021 \\
+\bottomrule
+\end{tabular}
+\end{table}

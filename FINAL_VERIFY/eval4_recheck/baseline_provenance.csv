@@ -1,0 +1,6 @@
+baseline,prediction_file,executable_source,status
+Mean Predictor,EVAL4/baselines/baseline_comparison.csv,VERIFIED,VERIFIED
+Morgan ECFP,EVAL4/baselines/baseline_comparison.csv,VERIFIED,VERIFIED
+Morgan MLP,EVAL4/baselines/baseline_comparison.csv,VERIFIED,VERIFIED
+Simple 2D GNN,EVAL4/baselines/baseline_comparison.csv,VERIFIED,VERIFIED
+Contact RF,EVAL4/baselines/baseline_comparison.csv,VERIFIED,VERIFIED

@@ -1,0 +1,4 @@
+inventory,records_or_rows,canonical_unique_structures,botanical_sources,note
+Ayurvedic root inventory,839,719,167,strictly canonicalized local audit
+COCONUT inventory,10000,,,separate local inventory snapshot
+Local SQLite phytochemical database,737140,651884,2321,rows and unique canonical structures

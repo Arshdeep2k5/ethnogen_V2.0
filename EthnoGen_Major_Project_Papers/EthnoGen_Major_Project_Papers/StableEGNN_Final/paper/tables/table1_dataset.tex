@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{PDBbind v2020 Refined Set Audit and Frozen Double-Disjoint Split Statistics}
+\label{tab:dataset_split}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrr}
+\toprule
+\textbf{Category} & \textbf{Count} & \textbf{Proportion} \\
+\midrule
+Total Indexed Complexes in Refined Set & 5,316 & 100.0\% \\
+Excluded (Ligand Sanitization Failures) & 675 & 12.7\% \\
+\textbf{Authoritative Usable Complexes} & \textbf{4,641} & \textbf{87.3\%} \\
+Extracted Polypeptide Chains & 7,881 & -- \\
+Protein Homology Groups (90\% $k$-mer overlap) & 1,510 & -- \\
+Unique Bemis-Murcko Scaffolds & 2,016 & -- \\
+Connected Bipartite Components & 388 & -- \\
+\midrule
+\textbf{Train Partition} (Double-Disjoint) & 3,712 & 80.0\% \\
+\textbf{Validation Partition} (Double-Disjoint) & 464 & 10.0\% \\
+\textbf{Test Partition} (Double-Disjoint) & 465 & 10.0\% \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

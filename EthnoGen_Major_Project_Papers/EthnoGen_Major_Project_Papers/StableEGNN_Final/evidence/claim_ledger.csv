@@ -1,0 +1,18 @@
+claim,value,source
+dataset_indexed,5316,final manuscript
+dataset_usable,4641,final manuscript
+dataset_excluded,675,final manuscript
+split_train,3712,final manuscript
+split_validation,464,final manuscript
+split_test,465,final manuscript
+trainable_parameters,119809,final manuscript
+primary_cutoff_A,5,final manuscript
+stableegnn_seed42_MAE,1.2843,final manuscript
+stableegnn_seed43_MAE,1.3064,final manuscript
+stableegnn_seed44_MAE,1.3293,final manuscript
+stableegnn_mean_MAE,1.3067,final manuscript
+contact_rf_MAE,1.2654,final manuscript
+stableegnn_mean_Pearson,0.3488,final manuscript
+contact_rf_Pearson,0.4605,final manuscript
+noise_sigma2_MAE,11.102,final manuscript
+rigid_transform_99_6_pct,99.6,final manuscript

@@ -1,0 +1,4 @@
+seed,test_mae,test_r,epochs,status
+42,1.4623,0.3601,50,COMPLETE
+43,1.4521,0.2981,50,COMPLETE
+44,1.4559,0.3177,50,COMPLETE

@@ -1,0 +1,17 @@
+{
+  "project": "EthnoGen major project companion papers",
+  "generated": "2026-10-01",
+  "papers": [
+    "StableEGNN",
+    "EthnoGen"
+  ],
+  "file_count": 102,
+  "source_policy": "Recovered original source assets where available; reconstructed figures/documentation/tests where missing; raw datasets, checkpoints, and per-example prediction tables were not fabricated.",
+  "verification": {
+    "stable_tests": "3 passed",
+    "ethnogen_tests": "3 passed",
+    "stable_pdf_pages": 6,
+    "ethnogen_pdf_pages": 6,
+    "zip_integrity": "passed"
+  }
+}

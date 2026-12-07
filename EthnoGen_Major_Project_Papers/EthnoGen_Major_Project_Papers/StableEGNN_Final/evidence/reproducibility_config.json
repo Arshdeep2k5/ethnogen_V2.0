@@ -1,0 +1,29 @@
+{
+  "dataset": "PDBbind v2020 refined-set audit",
+  "indexed_complexes": 5316,
+  "usable_complexes": 4641,
+  "excluded": 675,
+  "polypeptide_chains": 7881,
+  "protein_groups": 1510,
+  "murcko_scaffolds": 2016,
+  "bipartite_components": 388,
+  "split": {
+    "train": 3712,
+    "val": 464,
+    "test": 465
+  },
+  "cutoff_A": 5,
+  "hidden_dim": 64,
+  "layers": 3,
+  "trainable_parameters": 119809,
+  "optimizer": "Adam",
+  "learning_rate": 0.0003,
+  "weight_decay": 1e-05,
+  "batch_size": 32,
+  "epochs": 25,
+  "seeds": [
+    42,
+    43,
+    44
+  ]
+}

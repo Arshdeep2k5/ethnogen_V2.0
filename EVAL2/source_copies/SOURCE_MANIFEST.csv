@@ -1,0 +1,8 @@
+filename,original_path,purpose
+stable_egnn.py,src/ethnogen_nexus/models/stable_egnn.py,Model architecture (StableEGNN V2)
+train_stable_egnn_v2_original.py,scratch/train_stable_egnn_v2.py,Original training script that produced stable_egnn_v2.pt
+protein_scaffold_split_original.py,src/ethnogen_nexus/splits/protein_scaffold.py,Original split implementation (contains scaffold bug)
+pdbbind_loader_original.py,experiments/pdbbind_loader.py,Dataset loader class
+baselines.py,experiments/baselines.py,Baseline model definitions
+runner_original.py,experiments/runner.py,Experiment runner
+classifiers.py,src/ethnogen_nexus/models/classifiers.py,Atom feature extraction (get_atom_features)

@@ -1,0 +1,25 @@
+{
+  "eval_version": "EVAL2",
+  "timestamp": "2026-09-24T20:52:00+05:30",
+  "checks": {
+    "no_exact_complex_overlap_train_test": "PASS",
+    "no_exact_complex_overlap_train_val": "PASS",
+    "no_exact_complex_overlap_val_test": "PASS",
+    "no_protein_group_overlap_train_test": "PASS",
+    "no_protein_group_overlap_train_val": "PASS",
+    "no_protein_group_overlap_val_test": "PASS",
+    "no_scaffold_group_overlap_train_test": "PASS",
+    "no_scaffold_group_overlap_train_val": "PASS",
+    "no_scaffold_group_overlap_val_test": "PASS",
+    "three_independent_training_runs": "PASS",
+    "three_independent_checkpoints": "PASS",
+    "raw_predictions_saved": "PASS",
+    "metrics_recomputable_from_predictions": "PASS",
+    "y_randomization_r_below_0.05": "PASS",
+    "equivariance_translation_diff_below_1e-5": "PASS",
+    "equivariance_rotation_diff_below_1e-5": "PASS",
+    "no_unsupported_zero_shot_claim": "PASS",
+    "no_mock_downstream_evidence_in_paper": "PASS"
+  },
+  "overall": "PASS"
+}

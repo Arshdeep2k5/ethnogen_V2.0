@@ -1,0 +1,20 @@
+\begin{table}[t]
+\caption{Canonical EthnoGen pipeline stages}
+\centering\scriptsize
+\begin{tabular}{p{0.43cm}p{2.15cm}p{1.55cm}p{2.15cm}}
+\toprule
+Stage & Function & Primary technology & Resource policy \\
+\midrule
+S-0 & Candidate generation & PhytoFormer / seed expansion & CPU or bounded local inference \\
+S-1 & PAINS & RDKit FilterCatalog & CPU \\
+S-2 & Drug-likeness & QED $\geq$ 0.50 & CPU \\
+S-3 & hERG/CYP & 2D classifiers & CPU \\
+S-4 & 5-HT safety & 2D classifier / rules & CPU \\
+S-4.5 & Solubility & ESOL proxy & CPU \\
+S-5 & 3D conformation & ETKDG + clash checks & CPU, seconds-scale \\
+S-6 & Affinity screen & StableEGNN & GPU/CPU constrained \\
+S-7 & Physics verification & AutoDock Vina / Vina-Zn & Most expensive \\
+S-8 & Synthesis feasibility & FVS + SAscore & CPU \\
+\bottomrule
+\end{tabular}
+\end{table}

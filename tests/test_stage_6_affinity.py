@@ -28,7 +28,8 @@ def test_stage_6_forward_pass():
     pos_protein = torch.randn((num_residues, 3))
     
     with torch.no_grad():
-        pKd, aux = model(x, pos, edge_index, x_protein, pos_protein)
+        out = model(x, pos, edge_index, x_protein, pos_protein)
+        pKd = out[0] if isinstance(out, tuple) else out
         
     print(f"  [OK] Forward pass successful. Output pKd shape: {pKd.shape}")
     assert pKd.shape == (1, 1) or pKd.dim() <= 1, "Unexpected pKd shape"

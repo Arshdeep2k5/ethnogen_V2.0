@@ -1,0 +1,305 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{balance}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\setlength{\textfloatsep}{6pt plus 1pt minus 2pt}
+\setlength{\floatsep}{6pt plus 1pt minus 2pt}
+\setlength{\intextsep}{6pt plus 1pt minus 2pt}
+\title{EthnoGen: A Resource-Constrained Closed-Loop Pipeline for Natural-Product Virtual Screening and Affinity Model Adaptation}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Natural-product screening becomes increasingly expensive as a workflow moves from simple chemical filters to three-dimensional affinity prediction and physics-based docking. EthnoGen addresses this cost problem by arranging screening as a staged, closed-loop pipeline. Natural-product seeds are expanded with a generative SMILES model, passed through inexpensive chemical and safety filters, converted into pocket-aware 3D conformers, ranked with a distance-masked equivariant graph neural network (StableEGNN), and routed toward docking and synthesis checks. Results are retained in a persistent ledger so that later affinity labels can be used for model adaptation. The implementation is intended for commodity hardware, including systems with a 2-GB mobile GPU, and performs protein-language-model embedding as CPU-side preprocessing. In a 2,000-candidate pilot, the measured pre-docking cascade left 27 candidates after StableEGNN screening. Separately, an audit of PDBbind v2020 retained 4,641 usable complexes for affinity evaluation. Under a double-disjoint split, StableEGNN obtained a three-seed MAE of 1.3067 $\pm$ 0.0225 pKd and Pearson $r=0.3488\pm0.0399$; a contact-feature Random Forest obtained MAE 1.2654 and $r=0.4605$. In a two-round feedback experiment using a fixed 300-complex test set, test MAE decreased from 1.5143 to 1.4764 after 200 additional examples were acquired with perturbation-based upper-confidence selection. Target-specific docking artifacts are not included among the headline quantitative results because the archived runners contain fallback scoring paths and the pilot metadata contains a target-identity inconsistency. The resulting paper therefore separates validated system and model evidence from experiments that require a hard-fail docking rerun.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Natural products, virtual screening, active learning, equivariant graph neural networks, AutoDock Vina, resource-constrained AI, drug discovery, uncertainty-guided acquisition.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Natural products offer a chemically diverse starting point for drug discovery, but that diversity also creates a practical screening problem. Large collections can contain far more candidates than can be evaluated with expensive three-dimensional methods. The computational burden becomes particularly noticeable when conformer generation, learned affinity prediction, and physical docking are applied repeatedly. COCONUT, for example, provides a broad collection of natural products and associated metadata, but its scale also illustrates why candidate reduction is necessary before expensive evaluation \cite{coconut20}.
+
+EthnoGen was developed around a simple systems question: can inexpensive tests remove most candidates before the workflow reaches its most costly stages, while retaining enough information to support later model adaptation? The resulting pipeline combines molecular generation, chemical and safety filters, pocket-conditioned 3D processing, an $E(n)$-equivariant affinity surrogate, docking, synthesis routing, and a persistent discovery ledger. Rather than treating docking as the default evaluator for every molecule, the pipeline uses successive stages to concentrate computation on a smaller set of candidates.
+
+The design follows three practical constraints. First, geometric and chemical invariants should be preserved where the implementation permits them. Second, affinity models should be tested under structural splits that make leakage through related proteins or repeated scaffolds harder. Third, the workflow should remain usable on constrained local hardware, where GPU memory and CPU throughput limit the number of expensive evaluations that can be performed.
+
+The contributions of this work are consequently system-oriented. We define an eight-stage resource-aware screening funnel; place a distance-masked equivariant affinity model inside that funnel; evaluate the model under progressively stricter partitioning and geometric controls; implement a feedback procedure that acquires a fixed number of additional labels per round; and package the numerical results, figures, source modules, and target data needed to reproduce the reported evidence.
+
+\section{System Architecture}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig_architecture.pdf}
+\caption{EthnoGen architecture. Lightweight CPU gates precede 3D processing; the StableEGNN surrogate concentrates candidates before docking; synthesis routing and the discovery ledger complete the forward path, while feedback updates the affinity model. Dashed arrows indicate resource and device constraints.}
+\label{fig:architecture}
+\end{figure*}
+
+Figure~\ref{fig:architecture} shows the overall workflow. EthnoGen accepts two principal natural-product sources: a curated Ayurvedic seed inventory and a local COCONUT-derived inventory. The audited Ayurvedic root inventory contains 839 entries, of which 719 are strictly canonicalized unique structures. The generation layer can either expand natural-product seeds or operate in a de novo mode.
+
+\subsection{Eight-Stage Screening Funnel}
+The canonical pipeline comprises S-1 through S-8 after initial generation. S-1 uses PAINS substructure filtering \cite{pains}. S-2 computes QED as a drug-likeness signal \cite{qed}. S-3 and S-4 apply learned or rule-based hERG/CYP and serotonergic cross-reactivity filters, respectively. S-4.5 applies the Delaney ESOL relationship as a low-cost solubility proxy \cite{esol}. S-5 generates pocket-conditioned 3D conformers with RDKit ETKDG and rejects severe steric clashes. S-6 performs three-dimensional affinity prioritization with StableEGNN. S-7 invokes AutoDock Vina, with a dedicated AutoDock4-Zn route for metal-coordinating targets. Vina 1.2 provides the physical docking backend used by the repository \cite{vina}. S-8 tests synthetic accessibility using forward virtual synthesis and a heuristic fallback based on synthesis accessibility scoring.
+
+\begin{table}[t]
+\caption{Canonical EthnoGen pipeline stages}
+\label{tab:stages}
+\centering
+\scriptsize
+\begin{tabular}{p{0.43cm}p{2.15cm}p{1.55cm}p{2.15cm}}
+\toprule
+Stage & Function & Primary technology & Resource policy \\
+\midrule
+S-0 & Candidate generation & PhytoFormer / seed expansion & CPU or bounded local inference \\
+S-1 & PAINS & RDKit FilterCatalog & CPU \\
+S-2 & Drug-likeness & QED $\geq$ 0.50 & CPU \\
+S-3 & hERG/CYP & 2D classifiers & CPU \\
+S-4 & 5-HT safety & 2D classifier / rules & CPU \\
+S-4.5 & Solubility & ESOL proxy & CPU \\
+S-5 & 3D conformation & ETKDG + clash checks & CPU, seconds-scale \\
+S-6 & Affinity screen & StableEGNN & GPU/CPU constrained \\
+S-7 & Physics verification & AutoDock Vina / Vina-Zn & Most expensive \\
+S-8 & Synthesis feasibility & FVS + SAscore & CPU \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Resource-Aware Deployment}
+The primary local profile was designed around Windows 11, an Intel Core i5-8265U processor, 12 GB system memory, and an NVIDIA MX250 with 2 GB VRAM. The software environment includes Python 3.11.9, PyTorch 2.7.1+cu118, PyTorch Geometric 2.7.0, RDKit 2026.03, and AutoDock Vina 1.2.5. ESM-2 protein embeddings are specified as a CPU-side preprocessing step so that scarce VRAM remains available for graph inference. The code also contains a cluster-oriented deployment profile for Intel-based batch execution.
+
+\subsection{Closed-Loop Ledger}
+The ledger stores candidate identifiers, canonicalized structures, source seeds, target identifiers, affinity predictions, docking results, synthesis status, and active-learning status. The ledger makes each screening run persistent. Candidate structures, predictions, docking outcomes, and synthesis status remain available for later audit and for subsequent model updates.
+
+\section{Affinity Surrogate}
+StableEGNN is used as the 3D prioritization module inside the funnel. The model operates on molecular node features and three-dimensional coordinates and uses equivariant message passing, following the general principles of $E(n)$-equivariant GNNs \cite{egnn}. The repository implementation uses three layers and hidden dimension 64. Protein--ligand information is restricted by a physical distance mask rather than allowing every ligand atom to communicate with every pocket atom. The architecture and strict structure-aware evaluation of StableEGNN are described separately in the companion manuscript \cite{stableegnn}; the present paper focuses on its role within the broader EthnoGen screening system.
+
+The distance mask is defined as
+\begin{equation}
+M_{ij}=\mathbf{1}\left(\lVert x_i^{\mathrm{lig}}-x_j^{\mathrm{prot}}\rVert_2 \le r_c\right),
+\end{equation}
+where $r_c$ is the interaction cutoff. The default deployment value is 5~\AA. The cutoff restricts message passing to the local binding environment, consistent with the spatial locality of many protein--ligand interactions. The representation diagnostics below provide an additional check on this choice.
+
+\subsection{Training Data and Split Design}
+The repository's authoritative PDBbind v2020 refined-set audit begins with 5,316 indexed complexes. After ligand parsing and sanitization, 4,641 complexes are retained for model evaluation. The audit extracts 7,881 polypeptide chains, 1,510 protein homology groups, 2,016 Bemis--Murcko scaffolds, and 388 connected bipartite components. Components are allocated without splitting across train, validation, and test sets, yielding 3,712, 464, and 465 complexes, respectively.
+
+The split is designed to block two common leakage routes: related protein sequences and repeated ligand scaffolds cannot be distributed across the train, validation, and test sets. PDBbind is widely used to connect experimentally measured binding data with corresponding 3D complex structures \cite{pdbbind}.
+
+\begin{table}[t]
+\caption{PDBbind audit and double-disjoint split}
+\label{tab:dataset}
+\centering
+\scriptsize
+\begin{tabular}{lr}
+\toprule
+Quantity & Count \\
+\midrule
+Indexed refined-set complexes & 5,316 \\
+Excluded for ligand parse/sanitization & 675 \\
+Usable complexes & 4,641 \\
+Polypeptide chains & 7,881 \\
+Protein homology groups & 1,510 \\
+Unique Murcko scaffolds & 2,016 \\
+Connected bipartite components & 388 \\
+Train / validation / test & 3,712 / 464 / 465 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experiments}
+\subsection{Experiment 1: Double-Disjoint Affinity Benchmark}
+We compare StableEGNN with classical and neural controls under the primary double-disjoint test set. Reported multi-seed statistics are means and standard deviations across three independent initializations. Contact Random Forest is computed from local protein--ligand contact descriptors.
+
+\begin{table*}[t]
+\caption{Primary double-disjoint affinity benchmark on 465 test complexes. Lower MAE/RMSE and higher correlation are preferred.}
+\label{tab:benchmark}
+\centering
+\scriptsize
+\begin{tabular}{lrrrrr}
+\toprule
+Model & MAE & RMSE & Pearson $r$ & Spearman $\rho$ & $R^2$ \\
+\midrule
+Mean predictor & 1.4114 & 1.7297 & -- & -- & -0.0072 \\
+Morgan + Ridge & 2.0939 & 2.6196 & 0.1479 & 0.1582 & -1.3101 \\
+Morgan + MLP & 1.6649 & 2.0576 & 0.2842 & 0.2772 & -0.4252 \\
+Pocket-only MLP & 1.4029 & 1.7318 & -0.0414 & -0.0310 & -0.0096 \\
+Simple 2D GNN & 1.3860 & 1.6970 & 0.1920 & 0.1982 & 0.0305 \\
+Ligand-only StableEGNN & 1.3358 & 1.6823 & 0.2528 & 0.2663 & 0.0472 \\
+No-interaction StableEGNN & 1.3281 & 1.6721 & 0.2902 & 0.2992 & 0.0588 \\
+Contact Random Forest & 1.2654 & 1.5787 & 0.4605 & 0.4704 & 0.1609 \\
+StableEGNN, seed 42 & 1.2843 & 1.5989 & 0.3920 & 0.3891 & 0.1394 \\
+StableEGNN, seed 43 & 1.3064 & 1.6490 & 0.3410 & 0.3538 & 0.0846 \\
+StableEGNN, seed 44 & 1.3293 & 1.6798 & 0.3134 & 0.3296 & 0.0501 \\
+\midrule
+StableEGNN, 3-seed mean $\pm$ SD & $1.3067\pm0.0225$ & $1.6426\pm0.0408$ & $0.3488\pm0.0399$ & $0.3575\pm0.0299$ & $0.0914\pm0.0450$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Figure~\ref{fig:bench} visualizes the MAE comparison, while Figure~\ref{fig:parity} shows the prediction-to-experiment geometry for the primary seed and the three-seed averaged predictions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig_benchmark_mae.pdf}
+\caption{Test MAE for selected baseline and surrogate models on the double-disjoint benchmark.}
+\label{fig:bench}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig_parity.pdf}
+\caption{Experimental-versus-predicted affinity scatter supplied by the benchmark artifact.}
+\label{fig:parity}
+\end{figure}
+
+\subsection{Experiment 2: Generalization Gradient}
+The repository contains independent evaluation runs for random, protein-disjoint, scaffold-disjoint, and double-disjoint partitions. The Pearson correlation decreases from 0.5745 in a complex-level random split to 0.3920 in the primary double-disjoint run, while scaffold-disjoint performance is 0.4335. The resulting performance gradient shows how strongly the measured affinity performance depends on the difficulty of the split and on the opportunity for structural or chemical overlap. MAE is not monotonic across the regimes, reinforcing that a single metric does not fully characterize generalization.
+
+\begin{table}[t]
+\caption{Generalization gradient for the primary StableEGNN configuration}
+\label{tab:gradient}
+\centering
+\scriptsize
+\begin{tabular}{lrrrr}
+\toprule
+Split & MAE & RMSE & Pearson $r$ & $R^2$ \\
+\midrule
+Random & 1.2070 & 1.5468 & 0.5745 & 0.3272 \\
+Protein-disjoint & 1.2271 & 1.5377 & 0.4916 & 0.2389 \\
+Scaffold-disjoint & 1.3384 & 1.6768 & 0.4335 & 0.1456 \\
+Double-disjoint & 1.2843 & 1.5989 & 0.3920 & 0.1394 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experiment 3: Locality Ablation}
+The 5~\AA~interaction mask was evaluated against radii of 3, 4, 5, 6, and 8~\AA. Test MAE values were 1.3484, 1.3181, 1.3024, 1.2831, and 1.3065, respectively. The 6~\AA~setting produced the lowest MAE and highest Pearson correlation in this post hoc sweep, while the pre-specified 5~\AA~configuration remained the default deployment setting because it reduces the interaction graph substantially relative to dense connectivity.
+
+\begin{table}[t]
+\caption{Distance-cutoff sensitivity}
+\label{tab:cutoff}
+\centering
+\scriptsize
+\begin{tabular}{rrrrrr}
+\toprule
+$r_c$ (\AA) & Pairs/complex & MAE & RMSE & Pearson $r$ & Spearman $\rho$ \\
+\midrule
+3.0 & 14.1 & 1.3484 & 1.6830 & 0.2736 & 0.2825 \\
+4.0 & 127.4 & 1.3181 & 1.6569 & 0.3205 & 0.3167 \\
+5.0 & 421.0 & 1.3024 & 1.6446 & 0.3481 & 0.3835 \\
+6.0 & 898.8 & 1.2831 & 1.6159 & 0.4009 & 0.4050 \\
+8.0 & 2579.7 & 1.3065 & 1.6332 & 0.3682 & 0.3695 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experiment 4: Representation Geometry and Coordinate Controls}
+The repository's diagnostic suite directly tests whether the locality constraint changes representation geometry and whether the model respects rigid-motion symmetry. The effective rank of the masked representation is 8.78 compared with 3.62 for the dense cross-attention control. Mean pairwise cosine similarity decreases from 0.9975 in the unmasked control to 0.9545 after masking, indicating reduced collinearity.
+
+For geometric controls, a joint rotation-plus-translation transformation produces a mean output change on the order of $10^{-5}$, whereas coordinate noise increases prediction error with perturbation magnitude (Figure~\ref{fig:noise}). At $\sigma=0.5$~\AA, test MAE rises to 2.9100; at 1.0~\AA~and 2.0~\AA, it rises to 7.1979 and 11.1020, respectively.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig_collapse.pdf}
+\caption{Representation-collapse diagnostics: masked versus dense cross-attention.}
+\label{fig:collapse}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig_noise.pdf}
+\caption{Physical sensitivity of affinity predictions to Gaussian coordinate perturbations.}
+\label{fig:noise}
+\end{figure}
+
+\subsection{Experiment 5: Closed-Loop Feedback Acquisition}
+A separate two-round experiment starts from 2,876 real 3D protein--ligand complexes available in the local PDBbind graph cache. Each round holds out the same 300-complex test set. The base training set contains 1,000 complexes and the unlabeled pool contains 1,500. At each round, 100 pool examples are selected, labeled, appended, and used to update StableEGNN.
+
+The current implementation computes ten stochastic forward passes after adding 0.05~\AA~Gaussian coordinate jitter to the input positions and scores candidates using
+\begin{equation}
+\alpha(x)=\mu_{\mathrm{MC}}(x)+\beta\sigma_{\mathrm{MC}}(x),\qquad \beta=1.0.
+\end{equation}
+Because the model is evaluated in inference mode during these passes, we interpret $\sigma_{\mathrm{MC}}$ as perturbation-based geometry sensitivity rather than a conventional MC-dropout posterior variance. This terminology correction is important for a reproducible description of the method.
+
+\begin{table}[t]
+\caption{Two-round feedback experiment on a fixed held-out test set}
+\label{tab:active}
+\centering
+\scriptsize
+\begin{tabular}{lrrrrr}
+\toprule
+Round & Train & Pool & MAE & Pearson $r$ & $R^2$ \\
+\midrule
+0 & 1000 & 1500 & 1.5143 & 0.2622 & 0.0508 \\
+1 & 1100 & 1400 & 1.4853 & 0.2846 & 0.0783 \\
+2 & 1200 & 1300 & 1.4764 & 0.3020 & 0.0880 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig_active_learning.pdf}
+\caption{Held-out test trajectory under perturbation-based UCB acquisition.}
+\label{fig:active}
+\end{figure}
+
+The fixed-test MAE reduction from 1.5143 to 1.4764 corresponds to an absolute decrease of 0.0379 pKd units over two acquisition rounds. Pearson correlation increases from 0.2622 to 0.3020. Spearman correlation is not monotonic, moving from 0.2361 to 0.2312 and then 0.2570. The fixed-test trajectory is consistent with incremental improvement after additional labels are acquired. It does not, however, establish that the acquisition rule itself caused the improvement because no random-acquisition control was included.
+
+\subsection{Experiment 6: Pre-Docking Candidate Concentration}
+The 2,000-candidate pilot artifact provides a directly auditable view of the upstream cascade. The raw per-candidate CSV shows 1,980 candidates after S-1, 833 after S-2, 359 after the S-3/S-4 proxy gate, 358 after S-4.5, 318 after S-5, and 27 after S-6. Importantly, this stage count does not require any docking assumption and is therefore used as the primary systems-level funnel result.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig_funnel_predocking.pdf}
+\caption{Measured pre-docking attrition of the 2,000-candidate pilot pool. Counts are taken directly from the per-candidate artifact.}
+\label{fig:funnel}
+\end{figure}
+
+\section{Evidence Reconciliation and Reproducibility}
+The source repository contains several generations of implementation and documentation. The local evidence package is tied to commit `fdd0e5a1a6d6fd4c19d9a09f323ce9d82a6ab4ca` and contains raw CSV/JSON results, vector and raster figures, source modules, target data, benchmark tables, and manuscript-ready tables. The public GitHub snapshot is older than this local state; consequently, the manuscript treats the local evidence package as authoritative for numerical claims.
+
+A forensic review of the target-specific pilot revealed two issues that must be resolved before a docking-compute claim is publishable. First, the archived Experiment A runner invokes physical Vina on the S-6 survivors and on a small reference sample, but contains fallback formulas that synthesize scores for candidates that are not physically docked. The resulting metadata states 2,000 exhaustive Vina calls; that statement is not independently supported by the execution path and is therefore excluded from the present paper. Second, the Experiment C runner also substitutes a synthetic score when docking throws an exception. Consequently, the 11 target-specific computational leads are not used as validated docking discoveries in this version of the manuscript.
+
+There is an additional target-identity inconsistency. Public PDB records identify PDB entry 5I6X as an X-ray structure of the sodium-dependent serotonin transporter complexed with paroxetine, with chain A corresponding to the human transporter \cite{pdb5i6x}. The local cleaned structure bundled in the package contains 544 residues, consistent with the 5I6X transporter record rather than the SARS-CoV-2 main protease. A corrected target artifact must therefore be resolved before any 5I6X-specific biological interpretation is retained.
+
+These exclusions are methodological safeguards, not claims that the broader system cannot produce valid docking results. They define the minimum evidence required for the next experimental rerun: a fixed target with confirmed identity, hard-fail docking execution, per-candidate process status, explicit runtime accounting, and no synthetic replacement score.
+
+\section{Discussion}
+The results are best interpreted as evidence for a compute-allocation strategy rather than as evidence that StableEGNN replaces conventional docking or stronger affinity predictors. On the double-disjoint benchmark, the contact-feature Random Forest has lower MAE than the three-seed StableEGNN mean. StableEGNN is therefore used in EthnoGen for the role it was designed to fill: a relatively inexpensive three-dimensional prioritizer between low-cost chemical filtering and the most expensive target-specific evaluation.
+
+The split experiments also show why evaluation design matters. A random split produces substantially higher correlation than the double-disjoint setting, while the scaffold-disjoint result lies between them. This difference is consistent with the possibility of structural overlap making the easier evaluations less representative of genuinely novel complexes. The geometry experiments provide a separate sanity check: rigid transformations leave the output essentially unchanged, whereas sufficiently large coordinate perturbations substantially increase prediction error.
+
+The feedback experiment provides preliminary evidence that the model can be updated as new labels become available. The acquisition score is intentionally described as perturbation-based sensitivity rather than conventional Bayesian uncertainty, because the ten forward passes use coordinate jitter while the model remains in inference mode. A random-acquisition baseline and repeated seeds are still needed before the acquisition strategy can be compared rigorously with alternatives.
+
+Finally, the 2,000-candidate pilot demonstrates the operational purpose of the cascade. The pipeline reduces the candidate population to 27 S-6 survivors before any target-specific docking claim is made. On constrained hardware, this reduction is the mechanism that reserves the most expensive computation for a much smaller queue.
+
+\section{Limitations and Next Steps}
+Several limitations remain before the full closed loop can be treated as a validated docking-and-discovery system. First, the target-specific docking experiments need a hard-fail rerun because the archived runners can fall back to synthetic scores when physical docking fails. Second, the pilot metadata contains a target-identity inconsistency that must be resolved before biological interpretation of the target-specific results. Third, the active-learning experiment has no random-acquisition control and uses only the current set of runs. Fourth, all closed-loop experiments reported here are computational; no in-vitro or in-vivo validation is presented. Fifth, the repository contains historical scripts and documents from earlier pipeline versions, so external reproduction requires strict version pinning.
+
+The next experimental pass should therefore use a confirmed target identity, hard-fail docking, per-candidate process status, explicit runtime accounting, and no replacement score when docking fails. The feedback experiment should also include random acquisition and repeated seeds. These changes would allow the presently excluded docking and acquisition claims to be evaluated against directly traceable computational evidence.
+
+\section{Conclusion}
+EthnoGen treats natural-product virtual screening as a problem of allocating limited computation across a sequence of increasingly expensive tests. The current evidence supports four concrete observations: stricter double-disjoint evaluation reduces measured affinity-model correlation relative to random partitioning; locality masking changes the geometry of the learned representation; adding selected labels over two feedback rounds reduces error on a fixed held-out set; and the upstream screening cascade reduces a 2,000-candidate pilot to 27 S-6 candidates before target-specific docking.
+
+These results establish the validated parts of the pipeline without overstating the current docking evidence. The target-specific experiments remain deliberately excluded until they can be rerun with confirmed target identity and hard-fail execution. That separation between measured evidence and unresolved experiments is central to making the next EthnoGen release reproducible and scientifically testable.
+
+\balance
+\begin{thebibliography}{00}
+\bibitem{egnn} V. G. Satorras, E. Hoogeboom, and M. Welling, ``E(n) Equivariant Graph Neural Networks,'' in \emph{Proc. 38th ICML}, PMLR, vol. 139, pp. 9323--9332, 2021.
+\bibitem{stableegnn} ``Distance-Masked $E(3)$-Equivariant Message Passing for Protein-Ligand Affinity Prediction Under Strict Structure-Aware Evaluation, 2026, companion manuscript.
+\bibitem{pdbbind} Z. Liu, Y. Li, L. Han, J. Li, J. Liu, Z. Zhao, W. Nie, Y. Liu, and R. Wang, ``PDB-wide collection of binding data: Current status of the PDBbind database,'' \emph{Bioinformatics}, vol. 31, no. 3, pp. 405--412, 2015.
+\bibitem{vina} J. Eberhardt, D. Santos-Martins, A. F. Tillack, and S. Forli, ``AutoDock Vina 1.2.0: New docking methods, expanded force field, and Python bindings,'' \emph{J. Chem. Inf. Model.}, vol. 61, no. 8, pp. 3891--3898, 2021.
+\bibitem{pains} J. B. Baell and G. A. Holloway, ``New substructure filters for removal of pan assay interference compounds (PAINS) from screening libraries and for their exclusion in bioassays,'' \emph{J. Med. Chem.}, vol. 53, no. 7, pp. 2719--2740, 2010.
+\bibitem{qed} G. R. Bickerton, G. V. Paolini, J. Besnard, S. Muresan, and A. L. Hopkins, ``Quantifying the chemical beauty of drugs,'' \emph{Nature Chem.}, vol. 4, pp. 90--98, 2012.
+\bibitem{esol} J. S. Delaney, ``ESOL: A simple model for aqueous solubility based on molecular structure,'' \emph{J. Chem. Inf. Comput. Sci.}, vol. 44, no. 3, pp. 1000--1005, 2004.
+\bibitem{coconut20} V. Chandrasekhar, K. Rajan, S. R. S. Kanakam, N. Sharma, V. Weißenborn, J. Schaub, and C. Steinbeck, ``COCONUT 2.0: A comprehensive overhaul and curation of the collection of open natural products database,'' \emph{Nucleic Acids Research}, vol. 53, no. D1, pp. D634--D643, 2025.
+\bibitem{gpucb} N. Srinivas, A. Krause, S. M. Kakade, and M. Seeger, ``Gaussian Process Optimization in the Bandit Setting: No Regret and Experimental Design,'' in \emph{Proc. 27th ICML}, pp. 1015--1022, 2010.
+\bibitem{pdb5i6x} J. A. Coleman, E. M. Green, and E. Gouaux, ``X-ray structure of the ts3 human serotonin transporter complexed with paroxetine at the central site,'' Protein Data Bank entry 5I6X, 2016.
+\end{thebibliography}
+\end{document}

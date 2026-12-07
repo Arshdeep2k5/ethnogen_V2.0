@@ -9,7 +9,7 @@ def get_scaffold(smiles: str) -> str:
         mol = Chem.MolFromSmiles(smiles)
         if mol is None:
             return ""
-        return MurckoScaffold.GetScaffoldForMol(mol)
+        return MurckoScaffold.MurckoScaffoldSmiles(mol=mol)
     except Exception:
         return ""
 

@@ -1,0 +1,8 @@
+stage,count,fraction_of_2000_percent
+S-0 Initial,2000,100.0
+S-1 PAINS,1980,99.0
+S-2 QED,833,41.65
+S-3/S-4 ADMET proxy,359,17.95
+S-4.5 ESOL,358,17.9
+S-5 3D conformer,318,15.9
+S-6 StableEGNN,27,1.35

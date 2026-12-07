@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Comparative Binding Affinity Benchmark on Frozen Double-Disjoint Split ($N=465$)}
+\label{tab:benchmark}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Model Architecture} & \textbf{MAE} $\downarrow$ & \textbf{RMSE} $\downarrow$ & \textbf{Pearson $r$} $\uparrow$ & $R^2$ $\uparrow$ \\
+\midrule
+Mean Predictor & 1.4114 & 1.7297 & -- & -0.0072 \\
+Morgan (ECFP4) + Ridge & 2.0939 & 2.6196 & 0.1479 & -1.3101 \\
+Morgan (ECFP4) + MLP & 1.6649 & 2.0576 & 0.2842 & -0.4252 \\
+Pocket-only MLP & 1.4029 & 1.7318 & -0.0414 & -0.0096 \\
+Simple 2D GNN (GCN) & 1.3860 & 1.6970 & 0.1920 & 0.0305 \\
+Ligand-only StableEGNN & 1.3358 & 1.6823 & 0.2528 & 0.0472 \\
+No-interaction StableEGNN & 1.3281 & 1.6721 & 0.2902 & 0.0588 \\
+\textbf{Contact Random Forest} & \textbf{1.2654} & \textbf{1.5787} & \textbf{0.4605} & \textbf{0.1609} \\
+\midrule
+StableEGNN (Seed 42) & 1.2843 & 1.5989 & 0.3920 & 0.1394 \\
+StableEGNN (Seed 43) & 1.3064 & 1.6490 & 0.3410 & 0.0846 \\
+StableEGNN (Seed 44) & 1.3293 & 1.6798 & 0.3134 & 0.0501 \\
+\textbf{StableEGNN (3-Seed Mean)} & \textbf{1.3067} & \textbf{1.6426} & \textbf{0.3488} & \textbf{0.0914} \\
+\bottomrule
+\end{tabular}
+\end{table}

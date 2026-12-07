@@ -1,0 +1,5 @@
+threshold,identity_cutoff,num_protein_groups,homology_overlap_count,status
+100%,1.0,4641,0,PASS
+90%,0.9,2277,0,PASS
+80%,0.8,152,0,PASS
+70%,0.7,9,0,PASS

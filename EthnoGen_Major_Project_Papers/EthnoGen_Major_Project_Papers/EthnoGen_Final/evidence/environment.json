@@ -1,0 +1,14 @@
+{
+  "OS": "Windows 11 Home",
+  "CPU": "Intel Core i5-8265U, 4 cores/8 threads",
+  "RAM_GB": 12,
+  "GPU": "NVIDIA GeForce MX250",
+  "VRAM_GB": 2,
+  "CUDA": "11.8",
+  "Python": "3.11.9",
+  "PyTorch": "2.7.1+cu118",
+  "PyG": "2.7.0",
+  "RDKit": "2026.03.1",
+  "AutoDock_Vina": "1.2.5",
+  "local_commit": "fdd0e5a1a6d6fd4c19d9a09f323ce9d82a6ab4ca"
+}

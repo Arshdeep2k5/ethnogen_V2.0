@@ -31,6 +31,12 @@ def get_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
         if os.path.exists(schema_path):
             with open(schema_path, "r", encoding="utf-8") as f:
                 conn.executescript(f.read())
+            # Older workspaces predate run tracking. Add the nullable link in
+            # place so the large discovery ledger and its WAL remain intact.
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(discovery_ledger)")}
+            if "run_id" not in columns:
+                conn.execute("ALTER TABLE discovery_ledger ADD COLUMN run_id TEXT")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_dl_run ON discovery_ledger(run_id)")
                 conn.commit()
     except Exception as e:
         print(f"[DB CONNECTION WARNING] Could not run schema setup: {e}")

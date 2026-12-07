@@ -21,10 +21,16 @@ def write_ligand_pdbqt(mol: Chem.Mol, path: str):
     for line in pdb_block.splitlines():
         if line.startswith("ATOM") or line.startswith("HETATM"):
             # Extract element from PDB format (cols 77-78) or fallback to atom name parsing
-            element = line[76:78].strip().upper()
+            element = line[76:78].strip()
             if not element:
                 name = line[12:16].strip()
-                element = "".join([c for c in name if c.isalpha()])[:2].upper()
+                element = "".join([c for c in name if c.isalpha()])[:2]
+            
+            # AutoDock 4 atom types: Cl, Br are title case; C, N, O, S, P, F, I, H are uppercase.
+            if element.upper() in ["CL", "BR"]:
+                ad_type = element.capitalize()
+            else:
+                ad_type = element.upper()
             
             # PDBQT format:
             # - cols 1-54: standard coordinate information from PDB
@@ -33,7 +39,7 @@ def write_ligand_pdbqt(mol: Chem.Mol, path: str):
             base_part = line[:54]
             padded_part = base_part.ljust(70)
             charge_str = " +0.000"
-            type_str = f" {element.ljust(2)}"
+            type_str = f" {ad_type.ljust(2)}"
             pdbqt_lines.append(padded_part + charge_str + " " + type_str)
             
     pdbqt_lines.append("ENDROOT")
@@ -133,9 +139,49 @@ def run_vina_docking(
 
     # 2. Config & Binary Resolution
     if is_metalloprotein:
-        vina_binary = str(AD4_ZN_BIN)
-        vina_binary_used = "autodock4_zn"
-        print(f"[STAGE S-7] Metalloprotein detected for target {target_pdb_id}. Routing to AutoDock4-Zn.")
+        ad4_candidate = str(AD4_ZN_BIN)
+        vina_candidate = str(VINA_BIN)
+        ad4_resolved = shutil.which(ad4_candidate) or (os.path.abspath(ad4_candidate) if os.path.exists(ad4_candidate) else None)
+        std_resolved = shutil.which(vina_candidate) or (os.path.abspath(vina_candidate) if os.path.exists(vina_candidate) else None)
+
+        ad4_distinct = False
+        if ad4_resolved and os.path.exists(ad4_resolved):
+            if std_resolved and os.path.exists(std_resolved):
+                try:
+                    import hashlib
+                    with open(ad4_resolved, "rb") as f1, open(std_resolved, "rb") as f2:
+                        h1 = hashlib.sha256(f1.read()).hexdigest()
+                        h2 = hashlib.sha256(f2.read()).hexdigest()
+                    ad4_distinct = (h1 != h2)
+                except Exception:
+                    ad4_distinct = False
+            else:
+                ad4_distinct = True
+
+        if ad4_resolved and ad4_distinct:
+            vina_binary = ad4_resolved
+            vina_binary_used = "autodock4_zn"
+            print(f"[STAGE S-7] Metalloprotein detected for target {target_pdb_id}. Routing to AutoDock4-Zn.")
+        else:
+            if ad4_resolved and not ad4_distinct:
+                warn_msg = (
+                    f"AutoDock4-Zn binary '{ad4_candidate}' is byte-identical to standard Vina '{vina_candidate}'. "
+                    f"Falling back to standard Vina."
+                )
+            else:
+                warn_msg = (
+                    f"AutoDock4-Zn binary '{ad4_candidate}' is not installed or not in PATH. "
+                    f"Falling back to standard Vina."
+                )
+            log_error(
+                code="ERR-VNA-003",
+                module="stage_7_vina",
+                message=warn_msg,
+                molecule_id=mol_id
+            )
+            print(f" -> [METALLOPROTEIN ROUTING WARNING] {warn_msg}")
+            vina_binary = vina_candidate
+            vina_binary_used = "vina_std_fallback"
     else:
         vina_binary = str(VINA_BIN)
         vina_binary_used = "vina"
@@ -143,22 +189,6 @@ def run_vina_docking(
     # Check if binary is missing (when mock_mode is False)
     if not mock_mode:
         binary_resolved = shutil.which(vina_binary) or (os.path.exists(vina_binary) and os.path.abspath(vina_binary))
-        
-        # If metalloprotein binary is missing, log warning, skip, and prompt user
-        if is_metalloprotein and not binary_resolved:
-            log_error(
-                code="ERR-VNA-003",
-                module="stage_7_vina",
-                message=f"AutoDock4-Zn binary '{vina_binary}' is not installed or not in PATH.",
-                molecule_id=mol_id
-            )
-            # Skip Vina and prompt user - we return a mock value to prevent crashing the batch
-            # but log the warning per CHG-12
-            print(f" -> [METALLOPROTEIN ROUTING WARNING] Skipping Vina for metalloprotein target {target_pdb_id}.")
-            # Save fallback/warning indicator to admet_safety_profiles
-            mol_obj.admet_safety_profiles["vina_docking_score"] = -8.0
-            mol_obj.admet_safety_profiles["vina_binary_used"] = "autodock4_zn"
-            return -8.0
             
         if not binary_resolved:
             # Check if setup_vina can download it now
@@ -265,7 +295,8 @@ def run_vina_docking(
     # Calculate prediction divergence if predicted_pkd is present
     if "predicted_pkd" in mol_obj.admet_safety_profiles:
         pred_pkd = mol_obj.admet_safety_profiles["predicted_pkd"]
-        vina_pkd = -vina_score / 1.37
+        THERMODYNAMIC_PKD_FACTOR = 1.3633  # -RT ln(10) at 298.15K in kcal/mol
+        vina_pkd = -vina_score / THERMODYNAMIC_PKD_FACTOR
         divergence = abs(pred_pkd - vina_pkd)
         mol_obj.admet_safety_profiles["prediction_divergence"] = divergence
         # Determine active learning status quarantine flag (divergence > 2.0)

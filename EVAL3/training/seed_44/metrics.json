@@ -1,0 +1,9 @@
+{
+  "experiment_id": "E3-S44-MAIN",
+  "seed": 44,
+  "MAE": 1.0151185013889716,
+  "RMSE": 1.2738738265420786,
+  "Pearson": 0.7453094446385248,
+  "Spearman": 0.7408767110983622,
+  "checkpoint_hash": "86e30c90ec1b49f5effae3edf018ffbe7942ad870952fd522eca296a8361c464"
+}

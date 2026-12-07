@@ -4,6 +4,27 @@ All major scientific, engineering, and architectural modifications across the Et
 
 ---
 
+## [2026-12-07] Research Freeze, Un-mocked Web Funnel & Audit Sync
+
+### Added
+- Added `research_runs` and `research_reviews` tables plus `run_id` tracking in `src/ethnogen_nexus/database/schema.sql` and `connection.py`.
+- Added `ResearchRunRequest` and `ResearchReviewRequest` endpoints with run-progress tracking in `src/ethnogen_nexus/api/server.py`, paired with the updated Studio Web UI (`static/index.html`, `static/app.js`, `static/styles.css`).
+- Added formal evaluation, provenance, and forensic audit suites (`EVAL/`, `EVAL2/`, `EVAL3/`, `EVAL4/`, `FINAL_VERIFY/`, `ETHNOGEN_V2_LOCAL_FORENSIC_AUDIT.md`, `CHATGPT_FINAL_V2.md`, `biothon2026_demo_audit.md`).
+- Added explicit `torch-geometric>=2.3.0` and `biopython>=1.80` dependencies in `pyproject.toml`.
+
+### Changed
+- Removed the unused auxiliary head from `StableEGNN` (`src/ethnogen_nexus/models/stable_egnn.py`, 119,809 parameters) and documented the 9D ligand and 9D protein proxy atom feature schemas.
+- Replaced mocked docking in `src/ethnogen_nexus/pipeline/funnel.py` with `TargetIngestor`, `generate_pocket_conformation`, and physical `run_vina_docking(..., mock_mode=False)`.
+- Replaced pseudo-random ESM-2 fallback in `Esm2CpuEmbedder` (`src/ethnogen_nexus/models/classifiers.py`) with quantized ONNX runtime inference (`esm2_t6_8M_UR50D_quantized.onnx`), failing closed if weights are missing.
+- Updated `run_overnight_production.py` (`main()` entrypoint, pKd >= 7.0, Vina <= -8.0 kcal/mol), `run_production_screen.py`, `scripts/v2/fine_tune_active.py`, and `src/ethnogen_nexus/run_discovery.py`.
+
+### Fixed
+- Updated `tests/test_metalloprotein_vina.py`, `tests/test_stage_6_affinity.py`, and `tests/test_v2_batching.py` for 9D pocket features, metalloprotein routing, and V2 batching.
+
+### Performance / Metrics
+- Audited PDBbind v2020 refined set (4,641 usable complexes): 3-seed double-disjoint `StableEGNN` evaluation achieved MAE `1.0608 +/- 0.0676` (`EVAL4`) and MAE `1.3067 +/- 0.0225` / Pearson `r = 0.3488 +/- 0.0399` under strict 90% k-mer-overlap homology + Murcko scaffold splits (`final_research` seed 99).
+- Controlled 2,000-candidate `5I6X` cascade benchmark (`CHATGPT_FINAL_V2.md`): 98.4% Vina calls avoided (31 vs. 1,926), 14.4x wall-clock speedup (295 s vs. 4,248 s), and 10.36x hit enrichment (67.74% vs. 6.54% precision).
+
 ## 🚀 [Version 2.4] - 2026-07-13
 ### Hardening Phase (Conformation and Retrosynthesis)
 

@@ -1,0 +1,18 @@
+{
+    "dataset_name": "PDBbind v2020 Refined Set",
+    "total_encountered": 4641,
+    "parsed": 4641,
+    "usable": 4641,
+    "excluded": 0,
+    "unique_pdb_ids": 4641,
+    "unique_protein_sequences": 2788,
+    "unique_protein_groups": 2788,
+    "unique_scaffolds": 2060,
+    "unique_canonical_scaffolds": 2060,
+    "molecules_without_murcko_scaffold": 473,
+    "label_name": "pkd (-logKd/Ki)",
+    "label_min": 2.0,
+    "label_max": 11.92,
+    "label_mean": 6.3911807800043094,
+    "label_std": 1.9389667823468004
+}

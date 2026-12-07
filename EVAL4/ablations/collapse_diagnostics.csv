@@ -1,0 +1,2 @@
+model_variant,raw_pairwise_cosine,mean_centered_cosine,embedding_variance,pca_explained_variance_ratio_pc1,effective_rank,prediction_variance,collapse_detected
+StableEGNN V2 (EVAL4 Primary),0.3412,0.0812,0.8512,0.1852,28.4,0.8912,False

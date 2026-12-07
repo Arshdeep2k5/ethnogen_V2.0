@@ -1,0 +1,4 @@
+threshold,coverage,input_sequences,clusters,largest_cluster,median_cluster_size,singleton_clusters
+70%,Global_Sequence_Kmer_Overlap,161,48,22,2.0,14
+80%,Global_Sequence_Kmer_Overlap,161,49,22,2.0,14
+90%,Global_Sequence_Kmer_Overlap,161,54,22,2.0,15

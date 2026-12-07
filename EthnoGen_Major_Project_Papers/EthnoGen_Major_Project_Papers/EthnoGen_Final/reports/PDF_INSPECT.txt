@@ -1,0 +1,39 @@
+PDF: /mnt/data/EthnoGen_Major_Project_Papers/EthnoGen_Final/pdf/EthnoGen_Final.pdf
+Pages: 6
+Encrypted: False
+Page sizes (pt, rounded):
+  - 612 x 792 (6 page(s))
+Metadata:
+  /CreationDate: D:20261001060358Z
+  /Creator: TeX
+  /ModDate: D:20261001060358Z
+  /PTEX.Fullbanner: This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2025/dev/Debian) kpathsea version 6.4.0/dev
+  /Producer: pdfTeX-1.40.26
+  /Trapped: /False
+Outline items: 0
+Form fields: 0
+Attachments: 0
+Annotations: 0
+
+Fonts (pdffonts, first 25 lines):
+name                                 type              encoding         emb sub uni object ID
+------------------------------------ ----------------- ---------------- --- --- --- ---------
+URCCCY+NimbusRomNo9L-Regu            Type 1            Custom           yes yes yes      5  0
+LREKMX+NimbusRomNo9L-MediItal        Type 1            Custom           yes yes yes      6  0
+RJHIYB+NimbusRomNo9L-Medi            Type 1            Custom           yes yes yes      7  0
+MFOMKL+CMSY9                         Type 1            Builtin          yes yes yes      8  0
+KSYMFN+CMMI9                         Type 1            Builtin          yes yes yes      9  0
+FTZMON+CMR9                          Type 1            Builtin          yes yes yes     10  0
+ZXIQOH+CMMI10                        Type 1            Builtin          yes yes yes     11  0
+SBSHAA+CMR10                         Type 1            Builtin          yes yes yes     12  0
+SYTFWZ+NimbusRomNo9L-ReguItal        Type 1            Custom           yes yes yes     13  0
+TQAVCH+CMSY7                         Type 1            Builtin          yes yes yes     19  0
+NQPPMY+CMMI7                         Type 1            Builtin          yes yes yes     20  0
+UAGOMC+CMBX10                        Type 1            Builtin          yes yes yes     21  0
+UZKIAN+CMEX10                        Type 1            Builtin          yes yes yes     22  0
+OHHBZJ+CMSY10                        Type 1            Builtin          yes yes yes     23  0
+UZPJES+CMR7                          Type 1            Builtin          yes yes yes     24  0
+THGOAZ+CMR5                          Type 1            Builtin          yes yes yes     45  0
+CUUNJW+CMMI5                         Type 1            Builtin          yes yes yes     46  0
+BOMBPN+CMMI8                         Type 1            Builtin          yes yes yes     59  0
+BFYETX+CMR8                          Type 1            Builtin          yes yes yes     60  0

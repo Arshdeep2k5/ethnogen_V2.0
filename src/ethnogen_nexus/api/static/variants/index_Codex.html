@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EthnoGen</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/variants/styles_Codex.css?v=codex-20261120">
+</head>
+<body>
+    <section id="codex-loading" class="codex-screen loading-screen" aria-live="polite">
+        <p class="loading-name">EthnoGen</p>
+        <h1>Preparing your research workspace.</h1>
+        <div class="loading-line"><span></span></div>
+        <p class="loading-note">Loading the local evidence engine</p>
+    </section>
+
+    <section id="codex-welcome" class="codex-screen welcome-screen" hidden>
+        <header class="codex-topbar">
+            <div class="codex-brand"><strong>EthnoGen</strong></div>
+            <button class="quiet-button" data-open-history>Past runs <span>↗</span></button>
+        </header>
+        <main class="welcome-main">
+            <div class="welcome-copy">
+                <h1>Welcome to<br><em>EthnoGen.</em></h1>
+                <p class="welcome-lede">Move from a biological question to a defensible candidate without losing the thread of your reasoning.</p>
+            </div>
+            <div class="mode-choice-grid">
+                <button class="mode-card guided-choice" data-start-mode="guided">
+                    <span class="mode-index">01</span><span class="mode-tag">RECOMMENDED FOR NEW STUDIES</span>
+                    <strong>Guided Mode <span>→</span></strong>
+                    <p>One calm screen at a time. Guided mode asks for the next decision only when you are ready to make it.</p>
+                    <small>Study → Seeds → Prepare → Run → Results → Review</small>
+                </button>
+                <button class="mode-card expert-choice" data-start-mode="expert">
+                    <span class="mode-index">02</span><span class="mode-tag">FOR EXPERIENCED RESEARCHERS</span>
+                    <strong>Expert Mode <span>→</span></strong>
+                    <p>Open the complete Research Workbench with every workflow step, ledger view, and control visible.</p>
+                    <small>Open the current dashboard interface</small>
+                </button>
+            </div>
+            <p class="welcome-footnote"><span class="status-dot"></span> Local engine ready · SQLite ledger · offline workflow</p>
+        </main>
+    </section>
+
+    <section id="codex-guided" class="guided-shell" hidden>
+        <header class="guided-topbar">
+            <div class="codex-brand"><strong>EthnoGen</strong><span class="mode-name">Guided Mode</span></div>
+            <div class="guided-progress" aria-label="Guided research progress">
+                <span id="guided-progress-label">01 / 06 · Study</span><div><i id="guided-progress-bar"></i></div>
+            </div>
+            <div class="guided-actions"><button class="quiet-button" data-open-history>Past runs</button><button class="expert-switch" id="guided-expert-button">Expert Mode <span>↗</span></button></div>
+        </header>
+        <main class="guided-main">
+            <div id="guided-notice" class="guided-notice" hidden></div>
+
+            <section class="guided-phase active" id="guided-study" data-phase="study">
+                <div class="phase-layout study-layout"><div class="phase-intro"><p class="phase-kicker">01 / STUDY</p><h2>Start with the question.</h2><p>Every run should leave a clear record of what you were trying to learn. Give this study a name and write the hypothesis in your own words.</p><div class="phase-callout"><span>FIELD NOTE</span><p>Your question travels with every candidate and remains visible in Past runs.</p></div></div><div class="phase-form"><label for="guided-study-name">Study name</label><input id="guided-study-name" type="text" value="Mpro natural-product leads" placeholder="e.g. Mpro natural-product leads"><label for="guided-hypothesis">Research question / hypothesis</label><textarea id="guided-hypothesis" rows="6" placeholder="What do you want this screen to help you decide?">Which derivatives of Curcumin are worth carrying forward against the selected target?</textarea><div class="phase-footer"><span class="field-hint">You can refine this later in Expert mode.</span><button class="next-button" data-guided-next="seed">Choose a seed <span>→</span></button></div></div></div>
+            </section>
+
+            <section class="guided-phase" id="guided-seed" data-phase="seed">
+                <div class="phase-heading"><div><p class="phase-kicker">02 / SEED LIBRARY</p><h2>Choose your starting molecule.</h2><p>Browse the verified local library. Search when you know what you want, or move through every page.</p></div><span id="guided-seed-count" class="phase-count">Loading library…</span></div>
+                <div class="guided-seed-toolbar"><input id="guided-seed-search" type="search" placeholder="Search phytochemical or botanical source"><span>All verified seeds are local</span></div>
+                <div id="guided-seed-results" class="guided-seed-grid"></div>
+                <div class="guided-pagination"><button class="back-button" id="guided-seed-prev">← Previous</button><span id="guided-seed-page">Page 1</span><button class="back-button" id="guided-seed-next">Next →</button></div>
+                <div id="guided-selected-seed" class="guided-selected-seed" hidden></div>
+                <div class="phase-actions"><button class="back-button" data-guided-back="study">← Back</button><button class="next-button" data-guided-next="prepare">Continue to target <span>→</span></button></div>
+            </section>
+
+            <section class="guided-phase" id="guided-prepare" data-phase="prepare">
+                <div class="phase-layout prepare-layout"><div class="phase-intro"><p class="phase-kicker">03 / PREPARE</p><h2>Set the screen.</h2><p>Choose the protein target and confirm the routing options. EthnoGen will carry this setup into the run record.</p><div class="prepare-summary"><div><span>SEED</span><strong id="guided-plan-seed">Choose a seed</strong></div><div><span>PIPELINE</span><strong>S-0 through S-8</strong></div></div></div><div class="phase-form"><label for="guided-target-select">Protein target</label><select id="guided-target-select"></select><div class="target-card"><span class="mono-label">LOCAL STRUCTURE</span><strong id="guided-target-title">Select a target</strong><p id="guided-target-description">Validated protein structure available to the screening engine.</p><b id="guided-target-pdb">—</b></div><div class="option-row"><label><input type="checkbox" id="guided-metalloprotein"> Metalloprotein routing</label><label><input type="checkbox" id="guided-cns"> CNS target routing</label></div><div class="phase-footer"><span class="field-hint">No compute starts until you launch the run.</span><button class="next-button" data-guided-next="run">Review and launch <span>→</span></button></div></div></div>
+            </section>
+
+            <section class="guided-phase" id="guided-run" data-phase="run">
+                <div class="phase-layout run-layout"><div class="phase-intro"><p class="phase-kicker">04 / RUN</p><h2>Watch the screen move.</h2><p>The local engine works through the funnel while EthnoGen keeps the run state visible. You may leave this page and return to it.</p><div class="run-summary"><span>READY TO SCREEN</span><strong id="guided-run-title">Your study is configured.</strong><p id="guided-run-summary">Choose a seed and target to prepare a run.</p></div><button class="next-button launch-guided" id="guided-launch-run">Launch research run <span>→</span></button></div><div class="run-monitor-card" id="guided-run-monitor"><div class="monitor-header"><div><span class="mono-label">PIPELINE PROGRESS</span><strong id="guided-monitor-stage">Queued for screening</strong></div><b id="guided-progress-percent">0%</b></div><div class="large-progress"><span id="guided-progress-fill"></span></div><div class="run-stage-grid"><div data-guided-stage="s-0"><b>S-0</b><span>Generate</span></div><div data-guided-stage="s-1"><b>S-1—S-4.5</b><span>Filter</span></div><div data-guided-stage="s-5"><b>S-5—S-7</b><span>Model + dock</span></div><div data-guided-stage="s-8"><b>S-8</b><span>Synthesis</span></div></div><div class="run-stats"><div><span>PROCESSED</span><strong id="guided-monitor-count">0 / 0</strong></div><div><span>ACCEPTED</span><strong id="guided-monitor-accepted">0</strong></div><div><span>QUARANTINE</span><strong id="guided-monitor-quarantine">0</strong></div></div><p id="guided-run-error" class="guided-error" hidden></p></div></div><div class="phase-actions"><button class="back-button" data-guided-back="prepare">← Change setup</button><button class="next-button" data-guided-next="results">Open results <span>→</span></button></div>
+            </section>
+
+            <section class="guided-phase" id="guided-results" data-phase="results">
+                <div class="phase-heading"><div><p class="phase-kicker">05 / RESULTS</p><h2>See what survived the funnel.</h2><p>Start with the candidates from this run. Select a row when you need the evidence detail.</p></div><div class="result-metrics"><span><b id="guided-total-leads">0</b> total</span><span><b id="guided-verified-leads">0</b> verified</span><span><b id="guided-quarantine-count">0</b> review</span></div></div>
+                <div class="guided-results-card"><div class="results-card-head"><span class="mono-label">RANKED CANDIDATES</span><button class="back-button" id="guided-refresh-results">Refresh results</button></div><div class="guided-table-wrap"><table class="guided-table" id="guided-results-table"><thead><tr><th>Candidate</th><th>Seed</th><th>Target</th><th>QED</th><th>pKd</th><th>Status</th></tr></thead><tbody><tr><td colspan="6">Results will appear here after a run.</td></tr></tbody></table></div></div>
+                <div class="phase-actions"><button class="back-button" data-guided-back="run">← Run monitor</button><button class="next-button" data-guided-next="review">Review anomalies <span>→</span></button></div>
+            </section>
+
+            <section class="guided-phase" id="guided-review" data-phase="review">
+                <div class="phase-heading"><div><p class="phase-kicker">06 / REVIEW</p><h2>Make the evidence decision.</h2><p>Only candidates with a model disagreement need your attention. Read the divergence, inspect the candidate, and record the decision.</p></div><span id="guided-review-count" class="phase-count">Loading…</span></div><div class="review-guided-layout"><div class="phase-intro"><div class="phase-callout"><span>REVIEW RULE</span><p>When predicted affinity and physical docking diverge by more than 2.0 pKd units, the candidate is held for review.</p></div></div><div class="phase-form review-form"><div class="review-header"><span class="mono-label">ANOMALY QUEUE</span></div><div id="guided-review-list" class="guided-review-list"><p class="empty-guided">No anomalies loaded.</p></div><div class="phase-footer"><span class="field-hint">Your decision is written to the local ledger.</span><button class="next-button" data-guided-next="study">Start another study <span>→</span></button></div></div></div>
+            </section>
+        </main>
+    </section>
+
+    <section id="codex-expert" class="expert-shell" hidden><div class="expert-toolbar"><span><b>EthnoGen</b></span><button id="expert-guided-button" class="expert-switch">Guided Mode <span>↙</span></button></div><iframe id="codex-expert-frame" title="EthnoGen Expert dashboard" src="/"></iframe></section>
+
+    <div id="past-runs-modal" class="modal-backdrop" hidden><div class="past-runs-modal"><div class="modal-header"><div><p class="mono-label">LOCAL HISTORY</p><h2>Past runs</h2></div><button class="close-button" data-close-history>×</button></div><p class="modal-copy">Return to a saved research run without leaving the guided workflow.</p><div id="past-runs-list" class="past-runs-list"><p class="empty-guided">Loading saved runs…</p></div></div></div>
+    <script src="/static/variants/app_Codex.js?v=codex-20261120"></script>
+</body>
+</html>

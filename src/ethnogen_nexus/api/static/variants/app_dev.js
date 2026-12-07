@@ -162,10 +162,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 const tr = document.createElement("tr");
                 
                 // Synthesis status coloring
-                let synthBadge = `<span class="status-badge" style="background: rgba(255,255,255,0.03); color: var(--text-secondary);">${row.synthesis_path_status}</span>`;
-                if (row.synthesis_path_status.startsWith("SUCCESS")) {
+                const synthStatus = row.synthesis_path_status || "UNROUTED";
+                let synthBadge = `<span class="status-badge" style="background: rgba(255,255,255,0.03); color: var(--text-secondary);">${synthStatus}</span>`;
+                if (synthStatus.startsWith("SUCCESS")) {
                     synthBadge = `<span class="status-badge verified">FVS Success (Depth ${row.synthesis_steps || 1})</span>`;
-                } else if (row.synthesis_path_status === "NOT_FOUND") {
+                } else if (synthStatus === "NOT_FOUND") {
                     synthBadge = `<span class="status-badge rejected">Not Accessible</span>`;
                 }
                 

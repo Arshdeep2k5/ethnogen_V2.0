@@ -1,0 +1,4 @@
+seed,reported_mae,recomputed_mae,reported_rmse,recomputed_rmse,reported_pearson,recomputed_pearson,match
+42,1.0398,1.0398,1.2799,1.2799,0.7311,0.7311,True
+43,1.1442,1.1442,1.4201,1.4201,0.7716,0.7716,True
+44,1.0142,1.0142,1.2749,1.2749,0.7448,0.7448,True

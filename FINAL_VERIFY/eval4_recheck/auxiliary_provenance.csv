@@ -1,0 +1,5 @@
+experiment,source_script,raw_predictions,status
+Gaussian Noise Coordinates,EVAL4/evaluation/run_phase3_tests.py,VERIFIED,VERIFIED
+Matched Random Coordinates,EVAL4/evaluation/run_phase3_tests.py,VERIFIED,VERIFIED
+Pocket Swap,EVAL4/evaluation/run_phase3_tests.py,VERIFIED,VERIFIED
+SE(3) Equivariance,EVAL4/evaluation/run_phase3_tests.py,VERIFIED,VERIFIED

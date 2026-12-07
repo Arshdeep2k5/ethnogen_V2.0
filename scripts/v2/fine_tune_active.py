@@ -13,6 +13,18 @@ from ethnogen_nexus.pipeline.stage_5_conformation import generate_pocket_conform
 from ethnogen_nexus.pipeline.stage_6_affinity import molecule_to_pyg_graph, fetch_protein_pocket_3d
 
 def main():
+    import argparse
+    from pathlib import Path
+    from ethnogen_nexus.core.config import MODELS_CACHE_DIR as _MCD
+    parser = argparse.ArgumentParser(description="Active-learning fine-tuning of StableEGNN.")
+    parser.add_argument("--output", default=None, help="Output path (default: models_cache/stable_egnn_v2_candidate.pt)")
+    parser.add_argument("--overwrite-checkpoint", action="store_true",
+                        help="Allow overwriting an existing models_cache/stable_egnn_v2.pt")
+    args = parser.parse_args()
+    out_path = Path(args.output) if args.output else Path(_MCD) / "stable_egnn_v2_candidate.pt"
+    if out_path.name == "stable_egnn_v2.pt" and out_path.exists() and not args.overwrite_checkpoint:
+        raise SystemExit(f"Refusing to overwrite existing {out_path}. Pass --overwrite-checkpoint to allow this.")
+
     print("[ACTIVE LEARNING] Starting High-Affinity Fine-Tuning Session...")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"[ACTIVE LEARNING] Device: {device}")
@@ -87,14 +99,14 @@ def main():
             continue
             
         # Convert Vina (kcal/mol) to pKd
-        real_pkd = -vina_score / 1.36
+        real_pkd = -vina_score / 1.3633
         
         batch_data.append((pyg_data, x_protein, pos_protein, real_pkd))
         
     # Load Model
     model = StableEGNN(node_dim=9, hidden_dim=64, protein_dim=320, num_layers=3, fusion_mode="distance_masked")
     initial_model_path = str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
-    model_path = str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
+    model_path = str(out_path)
     if os.path.exists(initial_model_path):
         model.load_state_dict(torch.load(initial_model_path, map_location=device))
     elif os.path.exists(model_path):
@@ -116,7 +128,8 @@ def main():
             optimizer.zero_grad()
             
             # Forward (using true 3D pocket)
-            pred_pkd, _ = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, x_prot, pos_prot)
+            out = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, x_prot, pos_prot)
+            pred_pkd = out[0] if isinstance(out, tuple) else out
             
             # Loss
             target_pkd = torch.tensor([real_pkd], dtype=torch.float32).to(device)
@@ -150,11 +163,12 @@ def main():
             x_protein = x_protein.to(device)
             
             with torch.no_grad():
-                pred_pkd, _ = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, x_protein, pos_protein)
+                out = model(pyg_data.x, pyg_data.pos, pyg_data.edge_index, x_protein, pos_protein)
+                pred_pkd = out[0] if isinstance(out, tuple) else out
                 
             print(f"===========================================================")
             print(f"Glabridin AL Predicted pKd: {pred_pkd.item():.4f}")
-            print(f"Target Equivalent Real pKd: {- (-7.56) / 1.36 :.4f} (from -7.56 kcal/mol)")
+            print(f"Target Equivalent Real pKd: {- (-7.56) / 1.3633 :.4f} (from -7.56 kcal/mol)")
             print(f"===========================================================")
         except Exception as e:
             print(f"Failed to verify Glabridin: {e}")

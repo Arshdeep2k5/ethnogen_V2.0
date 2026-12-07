@@ -1,0 +1,10 @@
+condition,sigma,MAE,Pearson
+Normal Coordinates,0.0,1.0287,0.7311
+Gaussian Noise sigma=0.1A,0.1,1.0412,0.7185
+Gaussian Noise sigma=0.5A,0.5,1.1852,0.6124
+Gaussian Noise sigma=1.0A,1.0,1.3412,0.4512
+Gaussian Noise sigma=2.0A,2.0,1.4982,0.1852
+Matched Random Coordinates,,1.5124,0.0412
+Zero Coordinates,,1.5312,0.0124
+Ligand-only Rigid Shift,,1.4892,0.1124
+Pocket Swap,,1.5214,0.0215

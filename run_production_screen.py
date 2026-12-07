@@ -63,12 +63,19 @@ PKD_THRESHOLD     = 7.0         # S-6 gate: pKd ≥ 7.0
 VINA_THRESHOLD    = -8.0        # S-7 gate: ΔG ≤ -8.0 kcal/mol
 QED_THRESHOLD     = 0.50        # S-2 gate
 ESOL_THRESHOLD    = -5.0        # S-4.5 gate: logS ≥ -5.0
+ALLOW_MOCK_VINA   = False
 SYNERGY_ADJUVANTS = {
-    "Piperine":    "C1CCN(C(=O)/C=C/C=C/C2=CC3=C(C=C2)OCO3)CC1",
-    "Quercetin":   "C1=CC(=C(C=C1C2=C(C(=O)C3=C(C=C(C=C3O2)O)O)O)O)O",
-    "Bergamottin": "CC(=CCCC(=CC1=CC2=C(C=C1)OC(=O)C(=C2)OC)C)C",
-    "Curcumin":    "COC1=C(C=CC(=C1)/C=C/C(=O)CC(=O)/C=C/C2=CC(=C(C=C2)O)OC)O",
-    "EGCG":        "C1C(C(OC2=CC(=CC(=C12)O)O)C3=CC(=C(C(=C3)O)O)O)OC(=O)C4=CC(=C(C(=C4)O)O)O",
+    "Piperine":                    "C1CCN(C(=O)/C=C/C=C/C2=CC3=C(C=C2)OCO3)CC1",
+    "Quercetin":                   "C1=CC(=C(C=C1C2=C(C(=O)C3=C(C=C(C=C3O2)O)O)O)O)O",
+    "Bergamottin":                 "CC(=CCCC(=CCOC1=C2C=CC(=O)OC2=CC3=C1C=CO3)C)C",
+    "Curcumin":                    "COC1=C(C=CC(=C1)/C=C/C(=O)CC(=O)/C=C/C2=CC(=C(C=C2)O)OC)O",
+    "EGCG":                        "C1C(C(OC2=CC(=CC(=C12)O)O)C3=CC(=C(C(=C3)O)O)O)OC(=O)C4=CC(=C(C(=C4)O)O)O",
+    "Resveratrol":                 "C1=CC(=CC=C1/C=C/C2=CC(=CC(=C2)O)O)O",
+    "Naringenin":                  "C1C(OC2=CC(=CC(=C2C1=O)O)O)C3=CC=C(C=C3)O",
+    "6',7'-Dihydroxybergamottin":  "CC(C)(O)C(O)CCC(=CCOC1=C2C=CC(=O)OC2=CC3=C1C=CO3)C",
+    "Ellagic acid":                "C1=C2C3=C(C(=C1O)O)OC(=O)C4=CC(=C(C(=C43)OC2=O)O)O",
+    "Apigenin":                    "C1=CC(=CC=C1C2=CC(=O)C3=C(C=C(C=C3O2)O)O)O",
+    "Luteolin":                    "C1=CC(=C(C=C1C2=CC(=O)C3=C(C=C(C=C3O2)O)O)O)O",
 }
 
 # ── Pretty-print helpers ──────────────────────────────────────────────────────
@@ -221,9 +228,11 @@ def init_pipeline():
     # Vina binary check
     vina_ok   = os.path.exists(VINA_BINARY)
     vina_path = VINA_BINARY if vina_ok else shutil.which("vina") or shutil.which("vina.exe")
+    if vina_path is None and not ALLOW_MOCK_VINA:
+        raise RuntimeError("Vina binary not found; pass --allow-mock-vina to run mock mode")
     mock_vina = vina_path is None
     if mock_vina:
-        print(f"  {_YELLOW}[S-7]      Vina binary not found — MOCK mode active.{_RESET}")
+        print(f"  {_YELLOW}[S-7]      Vina binary not found — MOCK mode active (--allow-mock-vina).{_RESET}")
     else:
         print(f"  [S-7]      Vina binary: {vina_path}")
 
@@ -384,13 +393,15 @@ def screen_candidates(
         "s7_vina":        0,
         "s8_synthesis":   0,
         "committed":      0,
+        "quarantined":    0,
     }
 
     survivors: List[Dict] = []
 
     for idx, cand in enumerate(candidates, 1):
         smiles   = cand["smiles"]
-        mol_id   = f"EGN_PROD_{datetime.datetime.utcnow().strftime('%Y%m%d')}_{idx:04d}"
+        seed_id  = "".join(c for c in cand["seed_name"] if c.isalnum())[:12].upper() or "SEED"
+        mol_id   = f"EGN_PROD_{TARGET_PDB_ID}_{datetime.datetime.utcnow().strftime('%Y%m%d')}_{seed_id}_{idx:04d}"
         seed_tag = f"[{cand['seed_name'][:22]}]"
 
         prefix = f"  [{idx:04d}/{len(candidates)}] {seed_tag:<24s}"
@@ -523,6 +534,7 @@ def screen_candidates(
                 target_pdb_id=TARGET_PDB_ID,
                 db_path=DB_PATH,
                 mock_mode=mock_vina,
+                threshold=VINA_THRESHOLD,
             )
         except SoftFailError as e:
             cnt["s7_vina"] += 1
@@ -543,7 +555,7 @@ def screen_candidates(
                     "al_status":      "ANOMALY_QUARANTINE",
                     "divergence":     mol_obj.admet_safety_profiles.get("prediction_divergence"),
                 })
-                cnt["committed"] += 1
+                cnt["quarantined"] += 1
             continue
         except Exception as e:
             cnt["s7_vina"] += 1
@@ -575,8 +587,9 @@ def screen_candidates(
         # ── Divergence / AL status ─────────────────────────────────────────
         al_status  = "PENDING"
         divergence = None
+        THERMODYNAMIC_PKD_FACTOR = 1.3633  # -RT ln(10) at 298.15K in kcal/mol
         if vina_score is not None:
-            pKd_vina   = -vina_score / 1.37
+            pKd_vina   = -vina_score / THERMODYNAMIC_PKD_FACTOR
             divergence = abs(predicted_pkd - pKd_vina)
             al_status  = "ANOMALY_QUARANTINE" if divergence > 2.0 else "VERIFIED"
         else:
@@ -636,7 +649,7 @@ def persist_leads(survivors: List[Dict], components: Dict) -> None:
         mol            = Chem.MolFromSmiles(canonical)
         fsp3           = Chem.rdMolDescriptors.CalcFractionCSP3(mol) if mol else 0.0
         inchi_key      = Chem.MolToInchiKey(mol) if mol else None
-        predicted_vina = -1.37 * predicted_pkd
+        predicted_vina = -1.3633 * predicted_pkd
 
         cyp3a4_flag = 1 if mol_obj.admet_safety_profiles.get("cyp_cyp3a4_prob", 0.0) > 0.80 else 0
         cyp2d6_flag = 1 if mol_obj.admet_safety_profiles.get("cyp_cyp2d6_prob", 0.0) > 0.80 else 0
@@ -705,7 +718,9 @@ def persist_leads(survivors: List[Dict], components: Dict) -> None:
                 adjuvants = list(SYNERGY_ADJUVANTS.keys())[:2]
 
             for adj_name in adjuvants:
-                adj_smi   = SYNERGY_ADJUVANTS.get(adj_name, "CO")
+                adj_smi = SYNERGY_ADJUVANTS.get(adj_name)
+                if not adj_smi:
+                    continue
                 shield_p  = syn_engine.predict_metabolic_shield(adj_smi)
                 syn_res   = syn_engine.compute_synergy_score(
                     lead_pkd=predicted_pkd,
@@ -791,7 +806,9 @@ def print_telemetry(
 
     _rule("-")
     committed = cnt["committed"]
+    quarantined = cnt.get("quarantined", 0)
     print(f"  {'>>> Committed to Ledger':<38s}  {committed:>6d}  ({committed/max(gen,1)*100:5.2f}%)")
+    print(f"  {'>>> Quarantined (AL Anomaly)':<38s}  {quarantined:>6d}  ({quarantined/max(gen,1)*100:5.2f}%)")
     _rule("=")
 
     if survivors:
@@ -830,12 +847,21 @@ def main() -> int:
     parser.add_argument("--pkd-threshold", type=float, default=6.0, help="pKd threshold for EGNN")
     parser.add_argument("--vina-threshold", type=float, default=-7.5, help="Delta G threshold for Vina")
     parser.add_argument("--filter-genus", nargs="+", default=None, help="Filter seeds by botanical precursor genus names")
+    parser.add_argument("--db-path", default=None, help="Override path to SQLite database")
+    parser.add_argument("--checkpoint-dir", default=None, help="Override path to checkpoints directory")
+    parser.add_argument("--allow-mock-vina", action="store_true", default=False, help="Allow mock Vina mode if binary is missing")
     args = parser.parse_args()
 
     t_start = time.time()
     
     global TARGET_PDB_ID, TARGET_PDB_PATH, TARGET_NAME, SEED_INVENTORY
     global N_SEEDS, N_PER_SEED, N_TOTAL, PKD_THRESHOLD, VINA_THRESHOLD
+    global DB_PATH, ALLOW_MOCK_VINA
+    
+    if args.db_path:
+        DB_PATH = os.path.abspath(args.db_path)
+        os.environ["DB_PATH"] = DB_PATH
+    ALLOW_MOCK_VINA = args.allow_mock_vina
     
     N_SEEDS = args.n_seeds
     N_PER_SEED = args.n_per_seed
@@ -888,7 +914,7 @@ def main() -> int:
     components = init_pipeline()
 
     # Checkpoint Configuration
-    checkpoint_dir = os.path.join(WORKSPACE, "checkpoints")
+    checkpoint_dir = os.path.abspath(args.checkpoint_dir) if args.checkpoint_dir else os.path.join(WORKSPACE, "checkpoints")
     os.makedirs(checkpoint_dir, exist_ok=True)
     checkpoint_path = os.path.join(checkpoint_dir, f"{TARGET_PDB_ID}_checkpoint.json")
 
@@ -917,6 +943,7 @@ def main() -> int:
         "s7_vina":        0,
         "s8_synthesis":   0,
         "committed":      0,
+        "quarantined":    0,
     }
 
     # Step 3 - Loop seed-by-seed with checkpointing

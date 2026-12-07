@@ -1,0 +1,23 @@
+\begin{tikzpicture}[
+  node distance=5mm and 5mm,
+  box/.style={draw, rounded corners, align=center, minimum width=2.3cm, minimum height=0.8cm, font=\footnotesize},
+  smallbox/.style={draw, rounded corners, align=center, minimum width=2.45cm, minimum height=0.72cm, font=\scriptsize},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box] (raw) {PDBbind v2020\\5,316 indexed complexes};
+\node[box, right=of raw] (audit) {Structural + chemical\\audit\\4,641 usable};
+\node[smallbox, above right=of audit] (protein) {7,881 protein chains\\5\,\AA{} contacting chains};
+\node[smallbox, below right=of audit] (scaf) {RDKit\\2,016 Murcko scaffolds};
+\node[box, right=22mm of audit] (groups) {1,510 protein groups\\$k$-mer overlap};
+\node[box, right=of groups] (graph) {Protein $\times$ scaffold\\bipartite graph\\388 components};
+\node[box, right=of graph] (split) {Frozen split\\3,712 / 464 / 465};
+\node[box, right=of split] (model) {StableEGNN\\5\,\AA{} masked interaction};
+\draw[arr] (raw) -- (audit);
+\draw[arr] (audit) -- (protein);
+\draw[arr] (audit) -- (scaf);
+\draw[arr] (protein) -- (groups);
+\draw[arr] (scaf) -- (graph);
+\draw[arr] (groups) -- (graph);
+\draw[arr] (graph) -- (split);
+\draw[arr] (split) -- (model);
+\end{tikzpicture}

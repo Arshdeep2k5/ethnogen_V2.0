@@ -1,0 +1,54 @@
+\begin{tikzpicture}[
+    font=\footnotesize,
+    node/.style={draw, thick, minimum height=0.55cm, align=center, inner sep=3pt},
+    box/.style={draw, thick, minimum height=0.75cm, align=center, inner sep=4pt, rounded corners=1pt},
+    arr/.style={-{Latex[length=2mm]}, thick},
+    atom/.style={draw, circle, thick, minimum size=5pt, inner sep=0pt},
+]
+
+% ---- Ligand branch (top) ----
+\node[box, minimum width=2.1cm] (ligin) at (0,3.6) {Ligand graph\\$\{\mathbf{f}_i,\mathbf{x}_i\}$};
+\node[box, minimum width=2.4cm] (eqlayers) at (3.1,3.6) {3$\times$ Equivariant\\layers};
+\node[box, minimum width=2.1cm] (ligrep) at (6.2,3.6) {Ligand states\\$\mathbf{h}_i,\ \mathbf{x}_i$};
+
+\draw[arr] (ligin) -- (eqlayers);
+\draw[arr] (eqlayers) -- (ligrep);
+
+% ---- Protein branch (bottom) ----
+\node[box, minimum width=2.1cm] (protin) at (0,1.5) {Pocket point cloud\\$\{\mathbf{f}_k,\mathbf{p}_k\}$};
+\node[box, minimum width=2.4cm] (protenc) at (3.1,1.5) {Linear encoder};
+\node[box, minimum width=2.1cm] (protrep) at (6.2,1.5) {Pocket states\\$\mathbf{g}_k$};
+
+\draw[arr] (protin) -- (protenc);
+\draw[arr] (protenc) -- (protrep);
+
+% ---- Cross-modal mask ----
+\node[box, minimum width=3.3cm, minimum height=1.0cm, fill=white] (mask) at (9.1,2.55) {Distance-masked\\message passing\\$d_{ik}\le r$};
+\draw[arr] (ligrep) -- (mask);
+\draw[arr] (protrep) -- (mask);
+
+% ---- Readout ----
+\node[box, minimum width=1.9cm] (pool) at (12.1,2.55) {Mean pool};
+\node[box, minimum width=1.9cm] (head) at (14.5,2.55) {Affinity\\head};
+\node[node, draw=none] (out) at (16.6,2.55) {$\hat{y}$ (p\textit{K})};
+
+\draw[arr] (mask) -- (pool);
+\draw[arr] (pool) -- (head);
+\draw[arr] (head) -- (out);
+
+% ---- Inset: cutoff illustration ----
+\begin{scope}[shift={(9.1,-0.55)}]
+    \draw[dashed, thick] (0,0) circle (0.85cm);
+    \node[atom, fill=black] (li) at (0,0) {};
+    \node[atom] (p1) at (0.55,0.55) {};
+    \node[atom] (p2) at (-0.6,0.3) {};
+    \node[atom] (p3) at (0.2,-0.7) {};
+    \node[atom] (p4) at (1.3,-0.4) {}; % outside cutoff
+    \node[atom] (p5) at (-1.1,-0.6) {}; % outside cutoff
+    \draw[thick] (li) -- (p1);
+    \draw[thick] (li) -- (p2);
+    \draw[thick] (li) -- (p3);
+    \node[below=0.95cm of li, align=center] {ligand atom (filled), pocket atoms (open),\\cutoff $r$ (dashed), retained pairs (solid)};
+\end{scope}
+
+\end{tikzpicture}

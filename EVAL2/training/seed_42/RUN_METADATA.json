@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "experiment_id": "E2-S42-MAIN",
+  "epochs": 20,
+  "batch_size": 32,
+  "learning_rate": 0.0003,
+  "best_epoch": 20,
+  "best_val_mae": 1.4444161653518677,
+  "test_mae": 1.4346950054168701,
+  "test_rmse": 1.823447823524475,
+  "test_pearson_r": 0.40021875500679016,
+  "test_spearman_rho": 0.4012464352654564,
+  "test_r2": 0.05968499183654785,
+  "training_time_seconds": 500.98709630966187,
+  "checkpoint_file": "D:\\Ethnogen_V2\\EVAL2\\checkpoints\\seed_42\\stable_egnn_seed_42.pt",
+  "checkpoint_md5": "1ef7bc60c4485f06301aafae3f64e9d7",
+  "checkpoint_sha256": "df55da0213c5722b95621a4f25de347f2fdae452f409cfad369f6d2d17c1365b",
+  "train_samples": 1960,
+  "val_samples": 251,
+  "test_samples": 189
+}

@@ -201,13 +201,23 @@ def run_safety_and_solubility_cascade(
     
     return mol_obj
 
+def _emit_progress(progress_callback, **payload):
+    if progress_callback:
+        try:
+            progress_callback(payload)
+        except Exception:
+            # Telemetry must never interrupt scientific processing.
+            pass
+
 def run_pipeline(
     symptom: str, 
     target_pdb: str, 
     seed_smiles: str, 
     db_path: str = "drugbank.db",
     is_cns_target: bool = False,
-    batch_size: int = 500
+    batch_size: int = 500,
+    run_id: str = None,
+    progress_callback=None,
 ) -> List[MoleculeObject]:
     """
     Main orchestrator entry point for the EthnoGen v2 Nexus virtual screening pipeline.
@@ -221,6 +231,7 @@ def run_pipeline(
     6. Persists successfully verified candidates to the SQLite database discovery_ledger and synergy_pairs.
     """
     db_path = os.path.abspath(db_path)
+    _emit_progress(progress_callback, current_stage="Preparing target")
     
     # --- Step 1: Prep the target ---
     print(f"\n[ORCHESTRATOR] Prepping target structure: {target_pdb}...")
@@ -266,6 +277,7 @@ def run_pipeline(
         dev_fallback=True
     )
     print(f"[ORCHESTRATOR] Generated {len(candidate_smiles_list)} candidates to screen.")
+    _emit_progress(progress_callback, current_stage="Screening candidates", total_candidates=len(candidate_smiles_list), processed_candidates=0)
     
     verified_molecules = []
     
@@ -276,6 +288,7 @@ def run_pipeline(
     for idx, candidate_smiles in enumerate(candidate_smiles_list):
         mol_id = f"EG_NEXUS_{int(time.time() * 1000) % 1000000:06d}_{idx:03d}"
         print(f"\n[ORCHESTRATOR] Screening Candidate {idx+1}/{len(candidate_smiles_list)} (ID: {mol_id}) | SMILES: {candidate_smiles}")
+        _emit_progress(progress_callback, current_stage="Screening candidates", processed_candidates=idx)
         mol_obj = MoleculeObject(smiles=candidate_smiles, molecule_id=mol_id)
         
         try:
@@ -327,8 +340,9 @@ def run_pipeline(
             
             al_status = "PENDING"
             prediction_divergence = None
+            THERMODYNAMIC_PKD_FACTOR = 1.3633  # -RT ln(10) at 298.15K in kcal/mol
             if vina_score is not None:
-                pKd_vina = -vina_score / 1.37
+                pKd_vina = -vina_score / THERMODYNAMIC_PKD_FACTOR
                 prediction_divergence = abs(predicted_pkd - pKd_vina)
                 if prediction_divergence > 2.0:
                     al_status = "ANOMALY_QUARANTINE"
@@ -349,8 +363,8 @@ def run_pipeline(
                 target_pdb_id, target_protein_name, predicted_pkd, predicted_vina_equiv, qed_score,
                 fraction_sp3, logs_solubility, herg_flag, cyp3a4_flag, cyp2d6_flag, serotonin_flag,
                 vina_docking_score, metalloprotein_target, vina_binary_used, al_status, prediction_divergence,
-                synthesis_path_status, synthesis_steps, synthesis_recipe_json, sa_score
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                synthesis_path_status, synthesis_steps, synthesis_recipe_json, sa_score, run_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """
             
             mol = Chem.MolFromSmiles(mol_obj.smiles)
@@ -361,7 +375,7 @@ def run_pipeline(
             seed_name = "Parthenolide" if "C1=C" in seed_smiles or "Parthenolide" in symptom else "Seed Derivative"
             botanical_precursor = symptom
             target_protein_name = "SARS-CoV-2 main protease" if pdb_id == "6LU7" else "Unknown Target"
-            predicted_vina_equiv = -1.37 * predicted_pkd
+            predicted_vina_equiv = -1.3633 * predicted_pkd
             
             params = (
                 mol_obj.molecule_id,
@@ -389,7 +403,8 @@ def run_pipeline(
                 mol_obj.admet_safety_profiles.get("synthesis_path_status"),
                 mol_obj.admet_safety_profiles.get("synthesis_steps"),
                 mol_obj.admet_safety_profiles.get("synthesis_recipe_json"),
-                mol_obj.admet_safety_profiles.get("sa_score")
+                mol_obj.admet_safety_profiles.get("sa_score"),
+                run_id
             )
             
             event = execute_write(sql, params)
@@ -441,9 +456,16 @@ def run_pipeline(
             
             print(f"[ORCHESTRATOR SUCCESS] Candidate {mol_id} successfully screened and recorded in SQLite database.")
             verified_molecules.append(mol_obj)
+            _emit_progress(
+                progress_callback,
+                current_stage="Screening candidates",
+                processed_candidates=idx + 1,
+                accepted_count=len(verified_molecules),
+            )
             
         except SoftFailError as e:
             print(f"[PIPELINE SOFT REJECTION] Candidate {mol_id} rejected at stage '{e.code}': {e.message}")
+            _emit_progress(progress_callback, current_stage="Screening candidates", processed_candidates=idx + 1, rejected_count=idx + 1 - len(verified_molecules))
             continue
         except HardStopError as e:
             print(f"[PIPELINE HARD STOP] Fatal pipeline execution aborted for candidate {mol_id}: {e}")

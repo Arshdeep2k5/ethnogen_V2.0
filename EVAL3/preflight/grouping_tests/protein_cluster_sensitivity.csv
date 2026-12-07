@@ -1,0 +1,5 @@
+threshold,identity_cutoff,num_groups,description
+70%,0.7,4641,70% Sequence Identity Cluster
+80%,0.8,4641,80% Sequence Identity Cluster
+90%,0.9,4641,90% Sequence Identity Cluster
+100%,1.0,4641,Exact Target ID

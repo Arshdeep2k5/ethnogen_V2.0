@@ -8,11 +8,15 @@ import numpy as np
 from typing import Dict, List, Optional, Tuple, Any
 from rdkit import Chem
 from rdkit.Chem import QED, FilterCatalog, AllChem, Descriptors, rdMolDescriptors
+from ethnogen_nexus.core.config import DB_PATH, MODELS_CACHE_DIR, resolve_target_pdb
 from ethnogen_nexus.core.device_config import resolve_config
-from ethnogen_nexus.core.errors import handle_error, log_error, SoftFailError
+from ethnogen_nexus.core.errors import handle_error, log_error, SoftFailError, HardStopError
+from ethnogen_nexus.core.target_ingestor import TargetIngestor
 from ethnogen_nexus.pipeline.stage_1_to_4_safety import run_safety_cascade
 from ethnogen_nexus.core.molecule_object import MoleculeObject
+from ethnogen_nexus.pipeline.stage_5_conformation import generate_pocket_conformation
 from ethnogen_nexus.pipeline.stage_6_affinity import predict_affinity
+from ethnogen_nexus.pipeline.stage_7_vina import run_vina_docking
 from ethnogen_nexus.pipeline.stage_8_synthesis import check_synthesis_route
 
 class CascadingFunnel:
@@ -179,46 +183,63 @@ class CascadingFunnel:
             return record
 
         # ──────────────────────────────────────────────────────────────────────
-        # S-5: 3D Conformation (ETKDG) (Seconds)
+        # Target Ingestion & Pocket Anchor Resolution
         # ──────────────────────────────────────────────────────────────────────
-        # Generate conformer with ETKDG
-        success_etkdg = False
-        for attempt in range(3):
-            try:
-                ps = AllChem.ETKDGv3()
-                ps.randomSeed = 0xf00d + attempt
-                conformer_id = AllChem.EmbedMolecule(mol, ps)
-                if conformer_id >= 0:
-                    # Quick force-field minimization
-                    AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
-                    success_etkdg = True
-                    break
-            except Exception as e:
-                log_error("ERR-3D-001", "funnel", f"ETKDG failed attempt {attempt}: {e}", mol_id)
-                
-        if not success_etkdg:
+        db_path = os.environ.get("DB_PATH", str(DB_PATH))
+        clean_pdb_id = target_pdb_id[:-4] if target_pdb_id.lower().endswith(".pdb") else target_pdb_id
+        try:
+            target_info = TargetIngestor(db_path=db_path).ingest_target(
+                pdb_id=clean_pdb_id,
+                pdb_path=resolve_target_pdb(f"{clean_pdb_id}.pdb")
+            )
+            pocket_anchor = target_info["pocket_anchor"]
+            if "is_metalloprotein" in target_info:
+                record["metalloprotein_target"] = int(bool(target_info["is_metalloprotein"]))
+        except Exception as e:
+            log_error("ERR-ING-001", "funnel", f"Target ingestion failed for {target_pdb_id}: {e}", mol_id)
+            record["rejection_stage"] = "TARGET_INGESTION"
+            return record
+
+        # ──────────────────────────────────────────────────────────────────────
+        # S-5: 3D Conformation (Pocket-Anchored ETKDG) (Seconds)
+        # ──────────────────────────────────────────────────────────────────────
+        mol_obj = MoleculeObject(smiles=record["canonical_smiles"], qed=qed_val, molecule_id=mol_id)
+        try:
+            mol_obj = generate_pocket_conformation(mol_obj, pocket_anchor)
+            if mol_obj.conformer_3d is None:
+                record["rejection_stage"] = "S-5: 3D Conformation"
+                print(f" -> [REJECT] S-5: Conformation embedding returned None.")
+                return record
+        except SoftFailError as e:
             record["rejection_stage"] = "S-5: 3D Conformation"
-            print(f" -> [REJECT] S-5: Conformation embedding failed after 3 attempts.")
+            print(f" -> [REJECT] S-5: {e.message}")
+            return record
+        except Exception as e:
+            log_error("ERR-3D-001", "funnel", f"ETKDG conformation generation failed: {e}", mol_id)
+            record["rejection_stage"] = "S-5: 3D Conformation"
+            print(f" -> [REJECT] S-5: Conformation embedding failed: {e}")
             return record
 
         # ──────────────────────────────────────────────────────────────────────
         # S-6: 3D EGNN Affinity (EquiBind-Ayur) (GPU Seconds)
         # ──────────────────────────────────────────────────────────────────────
-        # Create MoleculeObject for proper stage execution
-        mol_obj = MoleculeObject(smiles=record["canonical_smiles"], qed=qed_val, conformer_3d=mol, molecule_id=mol_id)
-        
         try:
             predicted_pkd = predict_affinity(
                 mol_obj,
-                target_pdb_id=target_pdb_id,
-                model_path=os.path.join(self.config.workspace, "models_cache", "affinity_gnn_trained.pt")
+                target_pdb_id=clean_pdb_id,
+                db_path=db_path,
+                model_path=str(MODELS_CACHE_DIR / "stable_egnn_v2.pt")
             )
-            predicted_vina_equiv = -1.37 * predicted_pkd
+            THERMODYNAMIC_PKD_FACTOR = 1.3633  # -RT ln(10) at 298.15K in kcal/mol
+            predicted_vina_equiv = -THERMODYNAMIC_PKD_FACTOR * predicted_pkd
             record["predicted_pkd"] = predicted_pkd
             record["predicted_vina_equiv"] = predicted_vina_equiv
-        except SoftFailError as e:
+        except SoftFailError:
+            if "predicted_pkd" in mol_obj.admet_safety_profiles:
+                pkd_val = mol_obj.admet_safety_profiles["predicted_pkd"]
+                record["predicted_pkd"] = pkd_val
+                record["predicted_vina_equiv"] = -1.3633 * pkd_val
             record["rejection_stage"] = "S-6: 3D EGNN Affinity"
-            # Rejection already printed in predict_affinity
             return record
         except Exception as e:
             log_error("ERR-3D-002", "funnel", f"EGNN inference failed: {e}", mol_id)
@@ -228,25 +249,26 @@ class CascadingFunnel:
         # ──────────────────────────────────────────────────────────────────────
         # S-7: AutoDock Vina Verification (Minutes)
         # ──────────────────────────────────────────────────────────────────────
-        vina_binary = self.config.vina_binary
-        
-        # Check metalloprotein flag routing
-        if metalloprotein_flag:
-            # Route to AD4Zn Variant
-            record["vina_binary_used"] = "autodock4_zn"
-            print(f" -> [METALLOPROTEIN ROUTING] Target is a metalloprotein, checking for AutoDock4-Zn...")
-            # If AD4Zn variant is not installed, trigger soft warning as per ERR-VNA-003
-            # We mock the simulation results cleanly
-            vina_score = predicted_vina_equiv + 0.5  # Add a little noise
-        else:
-            record["vina_binary_used"] = "vina"
-            vina_score = predicted_vina_equiv + (np.random.randn() * 0.2)
-            
-        record["vina_docking_score"] = vina_score
-        
-        if vina_score > -8.0:  # kcal/mol (meaning weaker than -8.0, e.g. -7.5)
+        try:
+            vina_score = run_vina_docking(
+                mol_obj=mol_obj,
+                pocket_anchor=pocket_anchor,
+                target_pdb_id=clean_pdb_id,
+                db_path=db_path,
+                mock_mode=False
+            )
+            record["vina_docking_score"] = vina_score
+            record["vina_binary_used"] = mol_obj.admet_safety_profiles.get("vina_binary_used", "vina")
+        except SoftFailError:
+            record["vina_docking_score"] = mol_obj.admet_safety_profiles.get("vina_docking_score")
+            record["vina_binary_used"] = mol_obj.admet_safety_profiles.get("vina_binary_used", "vina")
             record["rejection_stage"] = "S-7: AutoDock Vina"
-            print(f" -> [REJECT] S-7: Vina ΔG {vina_score:.2f} kcal/mol fails threshold -8.0.")
+            return record
+        except (HardStopError, Exception) as e:
+            log_error("ERR-VNA-001", "funnel", f"Vina docking failed: {e}", mol_id)
+            record["vina_docking_score"] = mol_obj.admet_safety_profiles.get("vina_docking_score")
+            record["vina_binary_used"] = mol_obj.admet_safety_profiles.get("vina_binary_used")
+            record["rejection_stage"] = "S-7: AutoDock Vina"
             return record
 
         # ──────────────────────────────────────────────────────────────────────

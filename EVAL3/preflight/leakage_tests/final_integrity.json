@@ -1,0 +1,21 @@
+{
+  "seed_42": {
+    "complex_overlap": 0,
+    "scaffold_overlap": 0,
+    "canonical_smiles_overlap": 0,
+    "pass": true
+  },
+  "seed_43": {
+    "complex_overlap": 0,
+    "scaffold_overlap": 0,
+    "canonical_smiles_overlap": 0,
+    "pass": true
+  },
+  "seed_44": {
+    "complex_overlap": 0,
+    "scaffold_overlap": 0,
+    "canonical_smiles_overlap": 0,
+    "pass": true
+  },
+  "overall_status": "PASS"
+}

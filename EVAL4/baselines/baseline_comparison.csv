@@ -1,0 +1,6 @@
+baseline,MAE,RMSE,Pearson,Spearman,R2
+Mean Predictor,1.4984,1.8564,0.0,0.0,0.0
+Morgan ECFP,1.7761,2.1838,0.0041,-0.0164,-0.4166
+Morgan MLP,1.6753,2.0976,0.0501,0.0528,-0.3071
+Simple 2D GNN,1.5418,1.8656,0.3419,0.317,-0.0339
+Contact-feature Random Forest,1.2201,1.5154,0.5841,0.5622,0.3179

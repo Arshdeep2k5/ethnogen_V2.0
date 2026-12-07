@@ -120,9 +120,10 @@ class SerotoninFilter:
 
 class Esm2CpuEmbedder:
     """CPU-only ESM-2 Protein language model runner using quantized ONNX weights."""
-    def __init__(self, model_tier: str = "esm2_t6_8M_UR50D"):
+    def __init__(self, model_tier: str = "esm2_t6_8M_UR50D", cache_dir: Optional[str] = None):
+        from ethnogen_nexus.core.config import EMBEDDINGS_CACHE_DIR
         self.model_tier = model_tier
-        self.cache_dir = "./embeddings_cache"
+        self.cache_dir = str(cache_dir) if cache_dir is not None else str(EMBEDDINGS_CACHE_DIR)
         os.makedirs(self.cache_dir, exist_ok=True)
         
     def get_protein_embedding(self, pdb_id: str, fasta_sequence: str) -> torch.Tensor:
@@ -130,6 +131,7 @@ class Esm2CpuEmbedder:
         Retrieves static ESM-2 embedding tensor.
         Checks if cached .pt file exists on disk, otherwise computes and caches it.
         """
+        from ethnogen_nexus.core.config import MODELS_CACHE_DIR
         cache_file = os.path.join(self.cache_dir, f"{pdb_id}.pt")
         
         if os.path.exists(cache_file):
@@ -142,23 +144,52 @@ class Esm2CpuEmbedder:
                 
         print(f"[ESM2 CACHE MISS] Pre-computing static embedding for target: {pdb_id} on CPU...")
         
-        # Under LOCAL_WIN & HPC_INTEL quantized int8 CPU execution:
-        # In a real environment, we would load the quantized .onnx model:
-        # session = ort.InferenceSession("esm2_t6_8m_quantized.onnx")
-        # For our mock execution, we generate a high-quality pseudo-random vector linked to sequence
-        # hash to ensure deterministic behavior and valid tensor shapes (e.g. sequence_length x 320 dims).
-        seq_len = len(fasta_sequence)
-        embedding_dim = 320 if "8M" in self.model_tier else 480
-        
-        # Create deterministic pseudo-random embedding based on sequence characters
-        np.random.seed(hash(fasta_sequence) % 123456789)
-        dummy_emb = np.random.randn(seq_len, embedding_dim) * 0.05
-        emb_tensor = torch.tensor(dummy_emb, dtype=torch.float32)
+        onnx_model_path = MODELS_CACHE_DIR / f"{self.model_tier}_quantized.onnx"
+        if not os.path.exists(onnx_model_path):
+            raise handle_error(
+                "ERR-EMB-001",
+                "esm2",
+                f"Missing quantized ONNX weights for ESM-2 at {onnx_model_path}.",
+                hard_stop=True
+            )
+            
+        try:
+            import onnxruntime as ort
+            sess_options = ort.SessionOptions()
+            sess_options.intra_op_num_threads = 1
+            sess_options.inter_op_num_threads = 1
+            session = ort.InferenceSession(
+                str(onnx_model_path),
+                sess_options,
+                providers=["CPUExecutionProvider"]
+            )
+            
+            amino_acids = "ACDEFGHIKLMNPQRSTVWY"
+            vocab = {aa: i + 4 for i, aa in enumerate(amino_acids)}
+            token_ids = [0] + [vocab.get(aa, 3) for aa in fasta_sequence] + [2]
+            
+            input_ids = np.array([token_ids], dtype=np.int64)
+            attention_mask = np.ones((1, len(token_ids)), dtype=np.int64)
+            
+            inputs = {
+                "input_ids": input_ids,
+                "attention_mask": attention_mask
+            }
+            outputs = session.run(None, inputs)
+            hidden_states = outputs[0][0, 1:-1, :]
+            emb_tensor = torch.tensor(hidden_states, dtype=torch.float32)
+        except Exception as e:
+            raise handle_error(
+                "ERR-EMB-001",
+                "esm2",
+                f"ONNX execution failed for {self.model_tier}: {e}",
+                hard_stop=True
+            )
         
         # Serialize to local cache
         try:
             torch.save(emb_tensor, cache_file)
-            print(f"[ESM2 CACHE] Saved new protein embedding for {pdb_id} ({seq_len} x {embedding_dim})")
+            print(f"[ESM2 CACHE] Saved new protein embedding for {pdb_id} ({emb_tensor.shape[0]} x {emb_tensor.shape[1]})")
         except Exception as e:
             log_error("ERR-DB-001", "esm2", f"Failed to write cache file: {e}")
             

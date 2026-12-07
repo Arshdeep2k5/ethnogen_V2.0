@@ -1,0 +1,3 @@
+Metric,Historical (EVAL),Corrected (EVAL2)
+MAE,1.21,1.4568
+Pearson r,0.65,0.3086

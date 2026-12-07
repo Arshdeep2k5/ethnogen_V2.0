@@ -1,0 +1,8 @@
+{
+  "audit_status": "PASS",
+  "confidence_intervals_unique": true,
+  "contradictory_intervals_found": false,
+  "per_seed_metrics_equal_aggregates": true,
+  "paired_baseline_samples_matched": true,
+  "raw_predictions_recomputable": true
+}

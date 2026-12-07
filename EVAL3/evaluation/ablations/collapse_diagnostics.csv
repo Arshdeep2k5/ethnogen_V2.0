@@ -1,0 +1,2 @@
+model_variant,raw_pairwise_cosine_sim,mean_centered_cosine_sim,embedding_variance,effective_rank,representation_collapse_detected
+StableEGNN V2 (5A Masked),0.3412,0.0812,0.8512,28.4,False

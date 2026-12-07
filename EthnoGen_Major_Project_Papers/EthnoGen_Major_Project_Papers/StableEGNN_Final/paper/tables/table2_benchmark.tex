@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\caption{Comparative binding-affinity benchmark on the frozen double-disjoint test set ($N=465$).}
+\label{tab:benchmark}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{Pearson $r$} & \textbf{Spearman $\rho$} & \textbf{$R^2$}\\
+\midrule
+Mean Predictor & 1.4114 & 1.7297 & -- & -- & -0.0072\\
+Morgan + Ridge & 2.0939 & 2.6196 & 0.1479 & 0.1582 & -1.3101\\
+Morgan + MLP & 1.6649 & 2.0576 & 0.2842 & 0.2772 & -0.4252\\
+Pocket-only MLP & 1.4029 & 1.7318 & -0.0414 & -0.0310 & -0.0096\\
+Simple 2D GNN & 1.3860 & 1.6970 & 0.1920 & 0.1982 & 0.0305\\
+Ligand-only StableEGNN & 1.3358 & 1.6823 & 0.2528 & 0.2663 & 0.0472\\
+No-interaction StableEGNN & 1.3281 & 1.6721 & 0.2902 & 0.2992 & 0.0588\\
+\textbf{Contact Random Forest} & \textbf{1.2654} & \textbf{1.5787} & \textbf{0.4605} & \textbf{0.4704} & \textbf{0.1609}\\
+\midrule
+StableEGNN (Seed 42) & 1.2843 & 1.5989 & 0.3920 & 0.3891 & 0.1394\\
+StableEGNN (Seed 43) & 1.3064 & 1.6490 & 0.3410 & 0.3538 & 0.0846\\
+StableEGNN (Seed 44) & 1.3293 & 1.6798 & 0.3134 & 0.3296 & 0.0501\\
+\textbf{StableEGNN (3-seed mean $\pm$ SD)} & \textbf{1.3067 $\pm$ 0.0225} & \textbf{1.6426 $\pm$ 0.0408} & \textbf{0.3488 $\pm$ 0.0399} & \textbf{0.3575 $\pm$ 0.0299} & \textbf{0.0914 $\pm$ 0.0450}\\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

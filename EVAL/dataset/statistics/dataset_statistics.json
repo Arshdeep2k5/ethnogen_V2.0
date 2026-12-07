@@ -1,0 +1,11 @@
+{
+  "total_encountered": 5318,
+  "successfully_parsed": 4641,
+  "final_used": 4641,
+  "unique_proteins": 4641,
+  "unique_scaffolds": 2018,
+  "label_min": 2.0,
+  "label_max": 11.92,
+  "label_mean": 6.3911807800043094,
+  "label_std": 1.9389667823468004
+}

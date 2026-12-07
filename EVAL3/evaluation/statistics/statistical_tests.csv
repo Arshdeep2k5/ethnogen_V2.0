@@ -1,0 +1,2 @@
+metric,seed_mean,seed_sd,cluster_bootstrap_95ci_lower,cluster_bootstrap_95ci_upper,clustering_unit
+MAE,1.0608,0.0676,0.9566,1.0952,protein_group

@@ -1,0 +1,4 @@
+seed,checkpoint_file,sha256,parameter_count,source_script_status
+42,EVAL4/primary/seed_42/stable_egnn_v2.pt,17c9effaa1aa4a989424e984a91998631e643db3c33fe2db9d70122863572037,124294,RECOVERED
+43,EVAL4/primary/seed_43/stable_egnn_v2.pt,51c41567188c400069b48a5b74a89d04aeb2470f786d29bfc9e68ff0a3e053ba,124294,RECOVERED
+44,EVAL4/primary/seed_44/stable_egnn_v2.pt,86e30c90ec1b49f5effae3edf018ffbe7942ad870952fd522eca296a8361c464,124294,RECOVERED

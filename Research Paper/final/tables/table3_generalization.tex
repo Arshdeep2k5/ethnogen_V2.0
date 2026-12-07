@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{Performance across the Generalization Gradient from Random to Double-Disjoint Splits}
+\label{tab:generalization_gradient}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Partitioning Regime} & \textbf{MAE} & \textbf{RMSE} & \textbf{Pearson $r$} & \textbf{Spearman $\rho$} & $R^2$ \\
+\midrule
+Random (Complex-level) & 1.2070 & 1.5468 & 0.5745 & 0.5824 & 0.3272 \\
+Protein-Disjoint & 1.2271 & 1.5377 & 0.4916 & 0.4952 & 0.2389 \\
+Scaffold-Disjoint & 1.3384 & 1.6768 & 0.4335 & 0.4142 & 0.1456 \\
+\textbf{Double-Disjoint (Primary Seed 42)} & \textbf{1.2843} & \textbf{1.5989} & \textbf{0.3920} & \textbf{0.3891} & \textbf{0.1394} \\
+\bottomrule
+\end{tabular}
+\end{table}

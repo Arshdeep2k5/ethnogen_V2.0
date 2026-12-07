@@ -1,0 +1,5 @@
+claim,status,basis,note
+2,000-candidate funnel,VERIFIED,per-candidate artifact as described in paper evidence,counts through S-6
+Active-learning trajectory,VERIFIED,paper evidence report,fixed 300-complex test set
+Target-specific docking leads,EXCLUDED,current manuscript forensic reconciliation,fallback scoring and target identity issue
+Exhaustive 2,000 Vina-call claim,EXCLUDED,current manuscript forensic reconciliation,execution path does not support the claim

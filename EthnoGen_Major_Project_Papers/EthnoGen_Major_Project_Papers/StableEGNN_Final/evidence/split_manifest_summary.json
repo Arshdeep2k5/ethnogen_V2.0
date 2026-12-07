@@ -1,0 +1,15 @@
+{
+  "protocol": "protein-group/scaffold-disjoint via indivisible connected components",
+  "component_count": 388,
+  "ratios": {
+    "train": 0.8,
+    "validation": 0.1,
+    "test": 0.1
+  },
+  "partition_counts": [
+    3712,
+    464,
+    465
+  ],
+  "leakage_assertions": "zero overlap in complexes, protein groups, scaffold hashes in the final manuscript"
+}

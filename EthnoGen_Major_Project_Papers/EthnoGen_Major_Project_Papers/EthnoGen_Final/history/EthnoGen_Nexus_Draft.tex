@@ -1,0 +1,155 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{balance}
+\graphicspath{{figures/}}
+\title{EthnoGen Nexus: Resource-Constrained Closed-Loop Virtual Screening with Equivariant Affinity Prediction and Uncertainty-Guided Feedback}
+\author{\IEEEauthorblockN{[Author Name(s)]}\IEEEauthorblockA{[Department / University / Institution]\\City, Country\\email / ORCID}}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Modern de novo drug-discovery workflows can generate candidates much faster than high-fidelity physical scoring can evaluate them. This paper presents EthnoGen Nexus, a resource-conscious closed-loop screening architecture that treats expensive docking as a late-stage verification operation rather than a first-pass filter. The system combines natural-product seed libraries, de novo derivative generation, inexpensive structure and safety filters, 3D pocket-constrained conformer generation, an SE(3)-equivariant StableEGNN affinity model, AutoDock Vina verification, synthesis routing, and feedback-driven model updating. The current implementation was designed for a 12-GB RAM laptop with an NVIDIA MX250 GPU and explicitly records provenance in a local discovery ledger. A 2,000-candidate evaluation provides an observed funnel from 2,000 inputs to 27 StableEGNN-passing candidates before docking, while a two-round label-acquisition experiment on a fixed 300-complex PDBbind-derived test set reports test MAE decreasing from 1.5143 to 1.4764 and Pearson correlation increasing from 0.2622 to 0.3020. However, forensic inspection of the current evidence package identified two publication-blocking provenance defects: the cascade comparison synthesizes fallback docking scores for candidates not physically docked, and the local target file labelled 5I6X conflicts with the public PDB identity of 5I6X. Consequently, the manuscript separates directly supported systems evidence from provisional target-specific screening claims. The paper's central contribution is a reproducible compute-aware architecture and an evidence discipline for evaluating adaptive virtual screening under constrained hardware; the quantitative docking-efficiency and target-specific discovery claims remain pending rerun with hard-fail execution provenance.
+\end{abstract}
+
+\section{Introduction}
+Natural products remain an important source of pharmacophores and drug-development starting points, but their structural diversity, assay interference, difficult isolation, and optimization burden complicate systematic screening [1]. Computational discovery can enlarge the searchable chemical space, yet a naive structure-based workflow quickly becomes dominated by the cost of high-fidelity scoring. AutoDock Vina is designed for rapid molecular docking [2], but docking thousands or millions of generated candidates still creates a substantial computational budget when deployed on commodity hardware.
+
+EthnoGen Nexus is motivated by a simple systems question: \emph{how should a discovery pipeline spend a limited compute budget when candidate generation is cheap but physical verification is expensive?} Instead of treating one predictor as an oracle, the pipeline is organized as a cascade in which increasingly expensive operations are reserved for increasingly selective candidate subsets. The design combines fast 2D filters, 3D geometry, a learned affinity surrogate, and physical docking, followed by synthesis feasibility and ledger-based feedback.
+
+The learned component, StableEGNN V2, uses equivariant geometric message passing motivated by E(n)-equivariant graph neural networks [3]. In EthnoGen, it is not presented as a replacement for docking. It is a triage model intended to reduce the number of candidates that reach docking, while uncertainty-aware feedback is used to update the surrogate as new labeled protein-ligand complexes become available. This framing is consistent with prior work showing that uncertainty estimation can make molecular active learning more data-efficient [4], while avoiding the stronger claim that model predictions are themselves experimental evidence.
+
+The contributions of this manuscript are therefore systems-oriented. First, we describe an end-to-end, provenance-aware screening cascade for natural-product-derived chemical space. Second, we quantify the observed computational funnel before docking and report a two-round feedback experiment on real structure-affinity records. Third, we document the evidence controls needed to distinguish physical docking from synthetic fallback scores and target metadata from locally assigned identifiers. This final point is deliberate: a resource-constrained discovery system is useful only when the compute it claims to save and the candidates it claims to discover can be independently audited.
+
+\section{System Architecture}
+Figure~\ref{fig:arch} summarizes the current architecture. The pipeline begins from two natural-product inventories and can generate derivatives from seed molecules. The computational budget is then allocated through nine conceptual stages.
+
+\subsection{Natural-product seed space}
+The audited local repository contains an Ayurvedic root inventory of 839 records, 719 strictly canonicalized SMILES, and 167 botanical sources. A separate COCONUT inventory contains 10,000 entries. The local SQLite database additionally records 737,140 phytochemical rows with 651,884 unique canonical structures across 2,321 botanical sources, together with herb and lookup registries. These counts describe the available inventories; they are not equivalent to the number of experimentally validated drug candidates.
+
+\subsection{Generation and inexpensive filters}
+S-0 generates candidate structures from natural-product seeds. S-1 applies PAINS substructure filtering [5]. S-2 uses a QED threshold of 0.50; QED is a continuous drug-likeness measure rather than a validation of efficacy [6]. S-3/S-4 apply physicochemical and safety-model gates, including CYP-related screening and botanical relevance logic in the implementation. S-4.5 uses Delaney's ESOL formulation [7] with a configurable lower bound on estimated logS. These stages are designed to be substantially cheaper than docking.
+
+\subsection{3D geometry and learned affinity}
+S-5 generates 3D conformers with RDKit ETKDG and evaluates pocket sterics. The production path uses a cleaned local receptor structure and rejects or retries conformers according to the implementation's clash criteria. S-6 uses StableEGNN V2 with three equivariant layers, hidden dimension 64, nine-dimensional node features for ligand and protein-pocket atoms, and a 5.0 Å distance-masked intermolecular attention mechanism. The model operates directly on 3D geometry; the deployed V2 implementation does not use ESM-2 sequence embeddings.
+
+\subsection{Physical verification and synthesis routing}
+S-7 invokes AutoDock Vina 1.2.5 for physical docking in the canonical production path. Vina scores are docking-score outputs and should not be interpreted as experimentally measured binding free energies. S-8 evaluates a hybrid retrosynthesis route and synthesis heuristics. The system stores molecular identifiers, scores, provenance and status in a local SQLite discovery ledger, enabling subsequent active-learning updates.
+
+\subsection{Feedback loop}
+The feedback layer treats newly labeled protein-ligand complexes as model-training data and re-ranks an unlabeled pool. The current implementation uses repeated stochastic forward passes generated through coordinate perturbations. The reported acquisition rule is an upper-confidence-bound form,
+\begin{equation}
+ a(x)=\mu(x)+\beta\sigma(x),
+\end{equation}
+with $\beta=1.0$. Because the current implementation uses coordinate jitter while the model is in evaluation mode, we describe $\sigma$ conservatively as perturbation-derived uncertainty rather than claiming conventional MC-dropout epistemic uncertainty.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{architecture.png}
+\caption{EthnoGen Nexus architecture. Expensive docking is placed after inexpensive filters, 3D geometry, and learned affinity prioritization. The ledger provides provenance and feeds new labeled complexes into the update loop.}
+\label{fig:arch}
+\end{figure}
+
+\section{Methods}
+\subsection{Compute environment and software}
+Experiments were run on Windows 11 Home using an Intel Core i5-8265U (4 physical cores/8 logical threads), 12 GB RAM, NVIDIA GeForce MX250 (2 GB VRAM), CUDA 11.8, Python 3.11.9, PyTorch 2.7.1+cu118, PyG 2.7.0, RDKit 2026.03.1 and AutoDock Vina 1.2.5. The local repository state used for the evidence package was commit $fdd0e5a1a6d6fd4c19d9a09f323ce9d82a6ab4ca$, nine commits ahead of the public remote snapshot at the time of audit.
+
+\subsection{Observed 2,000-candidate funnel}
+A fixed pool of 2,000 structures was assembled from 400 Ayurvedic records and 1,600 COCONUT records. Every candidate was evaluated through S-6. The directly observed counts were 2,000 at S-0, 1,980 after PAINS, 833 after QED, 359 after S-3/S-4, 358 after ESOL, 318 after S-5, and 27 after the StableEGNN gate. Thus the observed S-6 funnel reduced the candidate population from 2,000 to 27 before docking. This is an empirical reduction in the number of candidates reaching the learned gate; it is not, by itself, a measured wall-clock speedup of docking.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{attrition.png}
+\caption{Observed candidate attrition in the current 2,000-candidate run through S-6. The pre-docking reduction is directly supported by the per-candidate CSV artifact.}
+\label{fig:attrition}
+\end{figure}
+
+\subsection{Active-learning experiment}
+The feedback experiment used 2,876 3D protein-ligand complexes from a PDBbind-derived graph cache. A 300-complex held-out test set was fixed across rounds. The initial training set contained 1,000 complexes and the initial unlabeled pool contained 1,500. In each of two rounds, 100 candidates were selected using the reported $\mu+\beta\sigma$ rule, added to the training data with their labels, and followed by model fine-tuning. The current artifact reports Round-0, Round-1, and Round-2 metrics on the same test set.
+
+\subsection{Metrics}
+For regression quality, mean absolute error (MAE), root mean squared error (RMSE), Pearson correlation $r$, Spearman rank correlation $\rho$, and coefficient of determination $R^2$ are reported. For screening, the intended hit definition is a Vina score below a fixed threshold. Screening recall and precision should be computed only from actual Vina executions; a synthetic fallback score is not treated as a physical docking result in this manuscript.
+
+\subsection{Evidence classification}
+The manuscript distinguishes three evidence levels. \emph{Directly observed} denotes values computed from raw artifacts without a synthetic substitute. \emph{Implementation-supported} denotes architecture or workflow properties visible in source code. \emph{Provisional} denotes results reported by the current evidence package but not yet safe for scientific conclusions because the underlying execution provenance is incomplete. This distinction is critical for the current cascade-comparison and target-specific lead tables.
+
+\section{Results}
+\subsection{Pre-docking computational selectivity}
+The current 2,000-candidate run demonstrates strong computational selectivity before docking. PAINS filtering removed 20 structures; QED reduced the pool from 1,980 to 833; subsequent rule and ADMET gates reduced it to 359; ESOL reduced it to 358; 3D conformer generation reduced it to 318; and StableEGNN further reduced the pool to 27. In other words, only 1.35\% of the original pool reached the physical-docking stage in the EthnoGen path represented by the current artifact. This observation supports the core systems premise that a learned geometric stage can be used as a late triage layer on commodity hardware.
+
+\subsection{Reported active-learning trajectory}
+Table~\ref{tab:al} reproduces the raw active-learning artifact. Test MAE decreased monotonically across the three reported rounds, while Pearson correlation increased. RMSE also decreased. Spearman correlation decreased slightly in Round 1 and recovered by Round 2, illustrating that the improvement was not uniformly monotonic across every metric.
+
+\begin{table}[t]
+\centering
+\caption{Reported active-learning results on a fixed 300-complex test set.}
+\label{tab:al}
+\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+Round & Train & Acq. & MAE & RMSE & $r$ \\
+\midrule
+0 & 1000 & 0 & 1.5143 & 1.8702 & 0.2622\\
+1 & 1100 & 100 & 1.4853 & 1.8429 & 0.2846\\
+2 & 1200 & 100 & 1.4764 & 1.8332 & 0.3020\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reported total MAE change is $-0.0379$ and the Pearson change is $+0.0398$. The current experiment does not include a random-acquisition control, so it cannot isolate the causal benefit of UCB selection from the benefit of simply adding 200 labeled examples. Moreover, the stochastic passes used for uncertainty estimation are coordinate-perturbation passes, not conventional MC-dropout samples. We therefore interpret the result as preliminary evidence that uncertainty-guided perturbation-based acquisition can coincide with improving fixed-test performance, rather than as a definitive demonstration of Bayesian active learning superiority.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{active_learning_errors.png}
+\caption{Reported held-out test error across active-learning rounds. The same 300-complex test set is used across rounds in the supplied artifact.}
+\label{fig:al}
+\end{figure}
+
+\subsection{Why the current docking-efficiency result is provisional}
+The evidence package reports an attractive cascade comparison: exhaustive docking, static filters followed by docking, and the full EthnoGen cascade. However, forensic inspection of the supplied runner shows that the script physically invokes Vina for the S-6 survivors and only a small reference sample of candidates failing S-6; it then fills the remaining Vina scores using formulas with random noise. Consequently, the reported counts of 2,000 Vina calls, 120 exhaustive hits, and the derived 47.7$\times$ speedup are not empirical measurements of 2,000 physical dockings. They are excluded from the conclusions of this version of the paper and are listed as a rerun requirement.
+
+\subsection{Why the current target-specific lead result is provisional}
+The current package contains 11 records labelled as verified computational leads and marks them as ``Computational In Silico Only.'' Nevertheless, the experiment-C runner also substitutes a synthetic docking score when Vina raises an exception. In addition, the local receptor file is named ``5i6x\_clean.pdb'' while the supplied metadata identifies it as SARS-CoV-2 3CLpro. The public PDB record for 5I6X identifies that accession as the ts3 human serotonin transporter complexed with paroxetine [8]. The local file is 544 residues long and is therefore inconsistent with the target annotation in the evidence package. Until the receptor is corrected and each lead has an execution-level Vina provenance record, the 11 records should not be presented as SARS-CoV-2 3CLpro leads.
+
+\section{Discussion}
+EthnoGen Nexus should be understood as a compute-allocation strategy rather than a single predictive model. The observed funnel demonstrates that many operations can be performed before docking, and the local implementation is sufficiently lightweight to run on a laptop with 12 GB RAM and a 2 GB GPU. This matters because screening pipelines are often benchmarked in environments whose compute budgets are much larger than those available to individual researchers.
+
+The role of StableEGNN is consequently asymmetric. A false negative at the learned gate can prevent an eventual docking-defined hit from being tested, whereas a false positive primarily consumes additional docking budget. The proper operating point therefore depends on the relative cost of false negatives and docking calls. The current 2,000-candidate artifact contains an observed 27-candidate S-6 set, but it does not provide a valid exhaustive physical-docking reference. The corrected Experiment A should explicitly measure this trade-off with real executions rather than inferred scores.
+
+The feedback loop introduces a second resource-allocation axis: labeling budget. Active learning is useful only when acquisition provides information that improves the model more efficiently than arbitrary sampling. The present two-round experiment is encouraging but incomplete because it lacks a random acquisition control and a stronger uncertainty calibration analysis. A corrected evaluation should use identical seeds, a fixed test set, UCB and random acquisition arms, and preferably repeated trials.
+
+The evidence problems uncovered during audit also illustrate a broader systems lesson. In computational chemistry, provenance is part of the scientific method. A score generated after an execution failure cannot be treated as if it came from the failed simulator; a local filename cannot be treated as ground-truth target identity; and a database status such as ``VERIFIED'' cannot be interpreted as biological validation without an external assay. EthnoGen's ledger architecture provides a natural place to enforce these distinctions, but the enforcement needs to be hard-fail rather than post hoc.
+
+\section{Limitations and Required Validation}
+Several limitations remain before this draft should be treated as a submission-ready manuscript. First, the controlled docking comparison must be rerun with physical Vina calls for every candidate in the exhaustive arm and no synthetic fallback scores. Second, the active-learning uncertainty method should either be implemented with genuine stochastic model uncertainty, such as MC dropout or an ensemble, or be described consistently as perturbation-based uncertainty; a random-acquisition control is also required. Third, the 5I6X receptor must be reconciled against a correct target accession and sequence. Fourth, target-specific discovery claims require execution-level docking provenance and should remain explicitly computational until experimental validation is obtained. Fifth, no claim of therapeutic efficacy, binding, or biological activity can be made from the current screening results alone.
+
+The paper also does not claim that the current natural-product inventories are exhaustive. The reported inventory sizes depend on local database snapshots and canonicalization rules. Nor does the pipeline eliminate the fundamental limitations of docking scores, conformer generation, receptor rigidity, uncertainty estimation, or model-domain shift. Instead, it attempts to place these limitations at explicit points in a staged decision process.
+
+\section{Conclusion}
+EthnoGen Nexus presents a compute-aware architecture for natural-product-derived virtual screening in which inexpensive filters, 3D geometry, equivariant affinity prediction, physical docking, synthesis routing, and feedback are connected into a closed loop. The directly observed 2,000-candidate experiment reduces the pre-docking population to 27 candidates, while the supplied two-round active-learning artifact shows a decrease in held-out MAE from 1.5143 to 1.4764. These results support further investigation of adaptive, resource-constrained screening, but they do not yet justify the currently reported exhaustive-docking speedup or the target-specific lead claims. A corrected physical-docking experiment, target-identity reconciliation, and controlled active-learning comparison are the necessary next steps for converting this systems draft into a publication-ready study.
+
+\section*{Data and Code Availability}
+The working evidence package is based on the local EthnoGen V2 repository state at commit $fdd0e5a1a6d6fd4c19d9a09f323ce9d82a6ab4ca$ and the accompanying paper-evidence archive. The public GitHub snapshot was nine commits behind the local working state at the time of audit. For reproducibility, the corrected rerun should publish the exact candidate pool, per-candidate docking execution status, model checkpoint hash, target structure accession, split manifest, active-learning selections, and complete run logs.
+
+\begin{thebibliography}{00}
+\bibitem{np} A. G. Atanasov, S. B. Zotchev, V. M. Dirsch, and I. International Natural Product Sciences Taskforce, ``Natural products in drug discovery: advances and opportunities,'' \emph{Nature Reviews Drug Discovery}, vol. 20, pp. 200--216, 2021, doi: 10.1038/s41573-020-00114-z.
+\bibitem{vina2010} O. Trott and A. J. Olson, ``AutoDock Vina: improving the speed and accuracy of docking with a new scoring function, efficient optimization and multithreading,'' \emph{J. Comput. Chem.}, vol. 31, no. 2, pp. 455--461, 2010, doi: 10.1002/jcc.21334.
+\bibitem{egnn} V. G. Satorras, E. Hoogeboom, and M. Welling, ``E(n) Equivariant Graph Neural Networks,'' in \emph{Proc. 38th Int. Conf. Mach. Learn.}, vol. 139, pp. 9323--9332, 2021.
+\bibitem{bayes} Y. Zhang and A. A. Lee, ``Bayesian semi-supervised learning for uncertainty-calibrated prediction of molecular properties and active learning,'' \emph{Chemical Science}, vol. 10, no. 35, pp. 8154--8163, 2019, doi: 10.1039/C9SC00616H.
+\bibitem{pains} J. B. Baell and G. A. Holloway, ``New substructure filters for removal of pan assay interference compounds (PAINS) from screening libraries and for their exclusion in bioassays,'' \emph{J. Med. Chem.}, vol. 53, no. 7, pp. 2719--2740, 2010, doi: 10.1021/jm901137j.
+\bibitem{qed} G. R. Bickerton, G. V. Paolini, J. Besnard, S. Muresan, and A. L. Hopkins, ``Quantifying the chemical beauty of drugs,'' \emph{Nature Chemistry}, vol. 4, pp. 90--98, 2012, doi: 10.1038/nchem.1243.
+\bibitem{esol} J. S. Delaney, ``ESOL: estimating aqueous solubility directly from molecular structure,'' \emph{J. Chem. Inf. Model.}, vol. 44, no. 3, 2004, doi: 10.1021/ci034243x.
+\bibitem{pdb5i6x} RCSB Protein Data Bank, ``5I6X: X-ray structure of the ts3 human serotonin transporter complexed with paroxetine at the central site,'' PDB entry, revised Nov. 6, 2024. [Online]. Available: https://www.rcsb.org/structure/5I6X
+\bibitem{vina12} J. Eberhardt, D. Santos-Martins, A. F. Tillack, and S. Forli, ``AutoDock Vina 1.2.0: new docking methods, expanded force field, and Python bindings,'' \emph{J. Chem. Inf. Model.}, vol. 61, no. 8, pp. 3891--3898, 2021, doi: 10.1021/acs.jcim.1c00203.
+\bibitem{pdbbind} Z. Liu, Y. Su, Y. Han, L. Xu, Y. Yang, and R. Wang, PDBbind database and related literature on protein-ligand binding data. The current release contains a refined subset widely used for docking and scoring evaluation.
+\bibitem{internal} EthnoGen V2 local research evidence package, ``ETHNOGEN V2 / V2.4 Paper Evidence Report,'' local audit timestamp Sept. 27, 2026.
+\end{thebibliography}
+\balance
+\end{document}
